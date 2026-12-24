@@ -73,7 +73,7 @@ const DEF = {
   layout: 'deck', title: { photos: { ...TITLE }, video: { ...TITLE, on: false, text: `Best of ${YEAR}` } },
   mode: 'photos', film: { id: 'sixhundred', ...FILMS.sixhundred.p },
   frame: { fmt: 'square', finish: 'scan', border: 100, radius: 12, ...FINISH.scan[1] },
-  cap: { font: 'Reenie Beanie', size: 100, color: '#1d2430', tilt: -2, x: 0, y: 0 }, vtext: 'may i have this dance?',
+  cap: { font: 'Reenie Beanie', size: 100, color: '#1d2430', tilt: -2, x: 0, y: 0, dates: true, fmt: 'day' }, vtext: 'may i have this dance?',
   stack: { photos: { ...STACK }, video: { ...STACK, mess: 6 }, wheel: { ...WHEEL } },
   motion: { photos: { ...MOTION }, video: { ...MOTION, dur: .42, tumble: 20, recoil: 30, steady: true }, wheel: { arc: true, dur: .62, flex: 40, tumble: 12, gloss: 42, recoil: 60, jump: 0 } },
   auto: { photos: { preset: 'slow', mode: 'swing', every: .5, jump: 0, edited: false }, video: { preset: 'clean', mode: 'loop', every: 4 / 60, edited: false }, wheel: { preset: 'shelf', mode: 'beat', every: .95, jump: 0, edited: false } },
@@ -95,6 +95,11 @@ let saveT; const save = () => { clearTimeout(saveT); saveT = setTimeout(() => { 
 let uid = 1, ver = 1; const deck = { photos: [], video: [] }, demo = { photos: true, video: true };
 const items = () => deck[S.mode], cur = () => { const n = items().length; return n ? items()[((sim.idx % n) + n) % n] : null; };
 const mkItem = (bmp, o = {}) => ({ id: uid++, bmp, ver: 0, film: null, text: '', crop: { x: .5, y: .36, z: 1 }, ...o });
+/* A date found in the photo becomes its caption (it.auto) until the user writes something else. No date: a pale "+ date" on the
+   screen only (it.ask), never in the video */
+const redate = it => { it.text = it.date && S.cap.dates ? dateText(it.date, S.cap.fmt) : ''; it.auto = true; it.ask = !it.date; };
+const asks = it => S.mode === 'photos' && S.cap.dates && it.ask && !it.text && !exporting;
+const fver = it => ver + '.' + it.ver + (asks(it) ? 'q' : '');
 let toastT; function toast(m, ms = 4200) { $('toast').textContent = m; $('toast').classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => $('toast').classList.remove('on'), ms); }
 function busy(t, v) { $('busy').hidden = t == null; if (t != null) { $('busy').firstElementChild.textContent = t; $('busy').lastElementChild.value = v || 0; } }
 const script = u => new Promise((r, j) => document.head.append(el('script', { src: u, onload: r, onerror: () => j(Error('load ' + u)) })));
@@ -113,10 +118,11 @@ async function addPhotos(files) {
   files = [...files].filter(f => /image|^$/.test(f.type) || /\.hei[cf]$/i.test(f.name)); if (!files.length) return;
   settle(); const room = demo.photos ? MAXPHOTOS : MAXPHOTOS - deck.photos.length; if (files.length > room) toast(room ? `The deck holds ${MAXPHOTOS} photos. Added the first ${room}.` : `The deck is full: ${MAXPHOTOS} photos. Remove some first.`); files = files.slice(0, room);
   const got = []; let bad = 0; stopAuto();
-  for (let i = 0; i < files.length; i++) { busy(`Loading ${i + 1} of ${files.length}…`, i / files.length); try { const b = shrink(await decode(files[i]), TOUCH ? 900 : 1080); got.push(mkItem(b, { th: thumb(b) })); } catch { bad++; } }
+  for (let i = 0; i < files.length; i++) { busy(`Loading ${i + 1} of ${files.length}…`, i / files.length); try { const b = shrink(await decode(files[i]), TOUCH ? 900 : 1080), it = mkItem(b, { th: thumb(b), date: await whenTaken(files[i]) }); redate(it); got.push(it); } catch { bad++; } }
   busy(null); if (bad) toast(`${bad} file${bad > 1 ? 's' : ''} couldn’t be opened. Try JPG or PNG.`);
   if (!got.length) return; if (demo.photos) { ex.photos = deck.photos; deck.photos = got; demo.photos = false; } else deck.photos.push(...got); if (S.mode === 'photos') tab = 'media'; ex.tab = undefined;
   resetDeck(); render(); await intro();
+  const none = got.filter(x => !x.date).length; if (!bad && S.cap.dates) toast(!none ? 'Dates added from your photos. Change them in Caption.' : none === got.length ? 'No dates inside these photos. Tap “+ date” on a print to add one.' : `${none} of ${got.length} photos ${none > 1 ? 'have' : 'has'} no date. Tap “+ date” on the print to add it.`, 6000);
 }
 let vfile = null, vdur = 0, cutting = 0;
 async function cutVideo(file) {
@@ -156,9 +162,9 @@ function inkFor(text, F) {
 }
 function job(it, o = {}) {
   const fr = { ...S.frame, ...o.frame }, F = FORMATS[fr.fmt], f = o.film || filmOf(it);
-  return { bmp: it.bmp, crop: it.crop, fmt: F, film: { ...f, t: FILMS[f.id].t }, frame: fr, ink: o.noInk ? null : inkFor(texts(it), F), inkColor: lumOf(fr.color) < .25 && lumOf(S.cap.color) < .4 ? '#f1ede2' : S.cap.color, seed: S.mode === 'video' ? .21 : hash(it.id, 3), seedG: hash(it.id, 3), seedC: S.mode === 'video' ? .37 : hash(it.id, 5) };
+  return { bmp: it.bmp, crop: it.crop, fmt: F, film: { ...f, t: FILMS[f.id].t }, frame: fr, ink: o.noInk ? null : inkFor(asks(it) ? '+ date' : texts(it), F), inkColor: asks(it) ? (lumOf(fr.color) < .25 ? '#6f6d66' : '#b4b2aa') : lumOf(fr.color) < .25 && lumOf(S.cap.color) < .4 ? '#f1ede2' : S.cap.color, seed: S.mode === 'video' ? .21 : hash(it.id, 3), seedG: hash(it.id, 3), seedC: S.mode === 'video' ? .37 : hash(it.id, 5) };
 }
-const face = i => { const it = items()[i]; return R.face(it.id, ver + '.' + it.ver, () => job(it)); };
+const face = i => { const it = items()[i]; return R.face(it.id, fver(it), () => job(it)); };
 
 /* ---------- playback ---------- */
 let R, sim = mkSim(), acc = 0, last = 0, dirty = true, prev, mode = 'live', recOn = null, take = null, rp = 0, autoOn = false, ph = 0, abase = 0, N = 4, slow = 0, exporting = false;
@@ -186,7 +192,7 @@ let bgLum = 1, lastIdx = -1, panT;
 function loop(t) {
   requestAnimationFrame(loop); const dt = Math.min(.05, (t - last) / 1000 || 0); last = t; if (exporting || !R || !R.W) return;
   slow = slow * .93 + (dt > .024 ? 1 : 0) * .07; if (slow > .55 && N > 1) { N = N > 2 ? 2 : 1; slow = .2; }
-  { const L = items(); if (L.length && L.length <= (R.max || 30) - 2) for (let i = 0; i < L.length; i++) { const e = R.pool.get(L[i].id); if (!e || e.ver !== ver + '.' + L[i].ver) { face(i); break; } } }   // print ahead, one per frame, so nothing hitches in flight
+  { const L = items(); if (L.length && L.length <= (R.max || 30) - 2) for (let i = 0; i < L.length; i++) { const e = R.pool.get(L[i].id); if (!e || e.ver !== fver(L[i])) { face(i); break; } } }   // print ahead, one per frame, so nothing hitches in flight
   const mv = clr || mode === 'replay' || recOn || isMoving(sim); if (!mv && !dirty) { acc = 0; return; }
   if (clr) { acc = 0; dirty = false; return showStep(t); }
   const a = prev || poseOf(sim); acc += dt; while (acc >= DT) { tick1(); acc -= DT; }
@@ -226,10 +232,11 @@ function moveTo(e) {
 }
 over.c.addEventListener('pointerdown', e => {
   Sound.unlock(); if (ptr != null || exporting || clr) return; { const r = over.c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height, hit = inTitle(x, y); if (hit && !recOn && tab === 'text') { ptr = e.pointerId; over.c.setPointerCapture(ptr); const t = Ti(); tdrag = { hit, x, y, ox: t.x, oy: t.y, os: t.size, d0: Math.hypot((x - t.x / 100) * r.width, (y - t.y / 100) * r.height) || 1 }; dirty = true; return; } } if (!items().length) return; handOver(); ptr = e.pointerId; over.c.setPointerCapture(ptr); const b = over.c.getBoundingClientRect(), x = (e.clientX - b.left) / b.width, y = (e.clientY - b.top) / b.height, s = span(), dx = Math.abs(x - S.dial.x / 100 + .03) * b.width;
-  grab = { abs: S.dial.show && dx < Math.max(40, b.width * .11), x, y, f: sim.idx, base: s.base, text: !recOn && inTitle(x, y), px: e.clientX, py: e.clientY }; sim.p = true; moveTo(e);
+  grab = { abs: S.dial.show && dx < Math.max(40, b.width * .11), x, y, f: sim.idx, base: s.base, text: !recOn && inTitle(x, y), chin: !recOn && onChin(x, y), px: e.clientX, py: e.clientY }; sim.p = true; moveTo(e);
 });
 over.c.addEventListener('pointermove', e => { if (ptr == null && tab === 'text') over.c.style.cursor = { move: 'move', size: 'nwse-resize' }[inTitle((e.offsetX) / over.c.clientWidth, e.offsetY / over.c.clientHeight)] || ''; else if (tdrag && e.pointerId === ptr) dragText(e); else if (e.pointerId === ptr) moveTo((e.getCoalescedEvents?.() || []).pop() || e); });
-const up = e => { if (e.pointerId !== ptr) return; ptr = null; if (tdrag) { tdrag = null; dirty = true; render(true); return; } sim.p = false; if (grab.text && Math.hypot(e.clientX - grab.px, e.clientY - grab.py) < 7) { sim.f = grab.f; tab = 'text'; render(); return; } if (!grab.abs && LK() === 'wheel' && St().endless) { sim.f = Math.round(sim.f); return; } sim.f = Math.round(Math.max(grab.base, Math.min(grab.base + items().length - 1, sim.f))); }; over.c.addEventListener('pointerup', up); over.c.addEventListener('pointercancel', up);
+// panels open a moment after the tap, or its click would land in the panel that has just opened
+const up = e => { if (e.pointerId !== ptr) return; ptr = null; if (tdrag) { tdrag = null; dirty = true; render(true); return; } sim.p = false; if (grab.text && Math.hypot(e.clientX - grab.px, e.clientY - grab.py) < 7) { sim.f = grab.f; setTimeout(() => { tab = 'text'; render(); }, 60); return; } if (grab.chin && !grab.abs && Math.hypot(e.clientX - grab.px, e.clientY - grab.py) < 7) { sim.f = sim.idx; dirty = true; setTimeout(() => { tab = 'caption'; render(); }, 60); return; } if (!grab.abs && LK() === 'wheel' && St().endless) { sim.f = Math.round(sim.f); return; } sim.f = Math.round(Math.max(grab.base, Math.min(grab.base + items().length - 1, sim.f))); }; over.c.addEventListener('pointerup', up); over.c.addEventListener('pointercancel', up);
 let wh = 0; over.c.addEventListener('wheel', e => { e.preventDefault(); handOver(); wh += e.deltaY * (e.deltaMode ? 16 : 1); while (Math.abs(wh) > 46) { nudge(Math.sign(wh)); wh -= Math.sign(wh) * 46; } }, { passive: false });
 function nudge(d) { const n = items().length; if (!n) return; const v = Math.round(sim.f) + d; sim.f = St().endless ? v : Math.max(0, Math.min(n - 1, v)); }
 function goTo(i) { handOver(); const n = items().length; sim.f = Math.floor(sim.idx / n) * n + i; }
@@ -358,6 +365,17 @@ function tuneUI(p) {
   sl('Length', d, 'len', 20, 90, { on: f0, def: D.len }); sl('Left / right', d, 'x', 14, 99, { on: f0, def: D.x }); sl('Up / down', d, 'y', 20, 80, { on: f0, def: D.y });
   resetBtn(p ? name : 'your move', () => { const f = fresh(), k = LK(); S.stack[k] = { ...f.stack[k], endless: S.stack[k].endless }; S.snd = f.snd; S.dial = f.dial; a.jump = 0; usePreset(key || DEF.auto[k].preset); });
 }
+function dateUI(it, t) {
+  const c = S.cap, all = () => { deck.photos.forEach(x => { if (x.auto) redate(x); }); F1(); render(true); }, id = 's' + sid++, inp = el('input', { type: 'date', id, value: it.date || '', max: new Date().toISOString().slice(0, 10) });
+  inp.onchange = () => { it.date = inp.value; redate(it); t.value = it.text; it.ver++; F0(); }; add(el('div', { className: 'row' }, el('label', { htmlFor: id, textContent: 'Date' }), inp));
+  if (!demo.photos && !it.date) note('This photo has no date inside. Pick one here or write anything you like. The pale “+ date” on the print is only a reminder, it is never in the video.');
+  seg('Date style', Object.entries(DATES), c.fmt, v => { c.fmt = v; all(); }); if (!demo.photos) ck('Use dates from new photos', c, 'dates', all);
+}
+/* Is the finger on the bottom margin of the front print, where the caption is? */
+function onChin(x, y) {
+  if (S.mode !== 'photos' || !items().length) return false; const P0 = poseOf(sim), V = view(), n = items().length, c = LK() === 'wheel' ? R.placeArc(sim.idx, P0, V, n) : R.place(sim.idx, P0, V, n), s = R.D / (R.D - c.z), H = R.H / R.W, X = .5 + c.x * s, Y = .5 - c.y * s / H, w = c.cw * s / 2, h = c.ch * s / 2 / H;
+  return Math.abs(x - X) < w && y < Y + h && y > Y + h * .56;
+}
 const PANELS = {
   media() {
     if (S.mode === 'video') {
@@ -370,7 +388,7 @@ const PANELS = {
     note(!n ? `Up to ${MAXPHOTOS} photos, 10 to 20 look best. JPG, PNG or HEIC. Nothing leaves your device.` : own ? `${n} of ${MAXPHOTOS} photos. Tap one to edit it.` : `These are examples. They clear when you upload yours. Up to ${MAXPHOTOS} photos, 10 to 20 look best. Nothing leaves your device.`);
     if (!n) return back();
     const g = el('div', { className: 'thumbs' }), c = cur(); L0.forEach((it, i) => { const b = el('button', { className: 'th' + (it.film ? ' own' : ''), ariaLabel: `Photo ${i + 1}`, onclick: () => goTo(i) }); b.style.backgroundImage = `url(${it.th})`; b.setAttribute('aria-pressed', it === c); const w = el('div', {}, b); if (own) { const x = el('button', { className: 'x', ariaLabel: `Remove photo ${i + 1}`, onclick: () => removeAt(i) }); x.innerHTML = '<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1.500 1.500l7 7M8.500 1.500l-7 7"/></svg>'; w.append(x); } g.append(w); }); add(g);
-    if (own && n > 1) btns(['Remove all', () => { const all = [...L0]; deck.photos = []; resetDeck(); render(); toastBtn(`${n} photos removed.`, 'Undo', () => { deck.photos = all; resetDeck(); render(); }); }]);
+    if (own && n > 1) btns(L0.some(x => x.date) && L0.some((x, i) => i && (L0[i - 1].date || '9') > (x.date || '9')) ? ['Sort by date', () => { const was = [...L0], put = L => { deck.photos = L; resetDeck(); render(true); }; put([...L0].sort((a, b) => (a.date || '9') < (b.date || '9') ? -1 : (a.date || '9') > (b.date || '9') ? 1 : 0)); toastBtn('Sorted from the oldest to the newest.', 'Undo', () => put(was)); }] : null, ['Remove all', () => { const all = [...L0]; deck.photos = []; resetDeck(); render(); toastBtn(`${n} photos removed.`, 'Undo', () => { deck.photos = all; resetDeck(); render(); }); }]);
     if (!c) return; const L = items(), i = L.indexOf(c), mv = d => { L.splice(i, 1); L.splice(i + d, 0, c); dropTake(); sim = mkSim(); sim.idx = sim.f = sim.q = sim.h = i + d; prev = null; dirty = true; render(); };
     btns(['Move earlier', () => mv(-1), i === 0], ['Move later', () => mv(1), i === L.length - 1], own ? null : null);
     h2(`Crop, photo ${i + 1}`); cropUI(c.crop, () => c.ver++); btns(['Reset crop', () => { Object.assign(c.crop, c.crop0 || { x: .5, y: .36, z: 1 }); c.ver++; F0(); render(true); }]);
@@ -403,10 +421,11 @@ const PANELS = {
   },
   caption() {
     const it = cur(), c = S.cap, vid = S.mode === 'video'; if (!it) return note('Add photos first.'); const t = el('textarea', { id: 'captxt', value: vid ? S.vtext : it.text, placeholder: 'Write something…', maxLength: 90, spellcheck: false, ariaLabel: vid ? 'Caption' : `Caption for photo ${items().indexOf(it) + 1}` });
-    t.oninput = () => { if (vid) { S.vtext = t.value; F1(); } else { it.text = t.value; it.ver++; F0(); } }; if (!vid) h2(oneRef()); add(t);
-    if (!vid) { const fill = fn => () => { deck.photos.forEach((x, i) => x.text = fn(i)); F1(); render(); }, mon = i => new Intl.DateTimeFormat('en', { month: 'long' }).format(new Date(2026, i % 12, 1)).toLowerCase(); btns(['Same on all', fill(() => it.text)], ['Months', fill(mon)], ['Numbers', fill(i => `${i + 1}/${deck.photos.length}`)], ['Clear all', fill(() => '')]); }
+    t.oninput = () => { if (vid) { S.vtext = t.value; F1(); } else { it.text = t.value; it.auto = it.ask = false; it.ver++; F0(); } }; if (!vid) h2(oneRef()); add(t);
+    if (!vid) dateUI(it, t);
+    if (!vid) { const fill = fn => () => { deck.photos.forEach((x, i) => { x.text = fn(i); x.auto = x.ask = false; }); F1(); render(true); }, mon = i => new Intl.DateTimeFormat('en', { month: 'long' }).format(new Date(2026, i % 12, 1)).toLowerCase(); btns(['Dates', () => { deck.photos.forEach(redate); c.dates = true; F1(); render(true); }, !deck.photos.some(x => x.date)], ['Same on all', fill(() => it.text)], ['Months', fill(mon)], ['Numbers', fill(i => `${i + 1}/${deck.photos.length}`)], ['Clear all', fill(() => '')]); }
     h2('Handwriting'); tiles(FONTS.map(f => [f[0], f[0]]), c.font, (b, v) => { b.style.fontFamily = `"${v}"`; b.style.fontSize = 25 * FONTS.find(f => f[0] === v)[1] + 'px'; b.textContent = 'hello, sunday'; b.ariaLabel = v; }, async v => { c.font = v; try { await document.fonts.load(`${v === 'Caveat' ? 500 : 400} 40px "${v}"`, 'a\u044f'); } catch { } F1(); }, 'fonts');
-    color('Ink', c, 'color', F1, ['#1d2430', '#1f3fae', '#b3121d', '#16603f', '#ffffff']); sl('Size', c, 'size', 40, 220, { on: F1, def: 100 }); sl('Tilt', c, 'tilt', -20, 20, { on: F1, def: -2, fmt: v => v + '°' }); sl('Left / right', c, 'x', -70, 70, { on: F1, def: 0 }); sl('Up / down', c, 'y', -10, 95, { on: F1, def: 0 }); resetBtn('caption style', () => S.cap = fresh().cap);
+    color('Ink', c, 'color', F1, ['#1d2430', '#1f3fae', '#b3121d', '#16603f', '#ffffff']); sl('Size', c, 'size', 40, 220, { on: F1, def: 100 }); sl('Tilt', c, 'tilt', -20, 20, { on: F1, def: -2, fmt: v => v + '°' }); sl('Left / right', c, 'x', -70, 70, { on: F1, def: 0 }); sl('Up / down', c, 'y', -10, 95, { on: F1, def: 0 }); resetBtn('caption style', () => { S.cap = { ...fresh().cap, dates: S.cap.dates, fmt: S.cap.fmt }; });
   },
   text() {
     const t = Ti(), D = DEF.title[S.mode], on = () => { t.on = true; const c = $('panel').querySelector('input[type=checkbox]'); if (c) c.checked = true; F0(); }; ck('Show text on the screen', t, 'on', () => { F0(); });
@@ -531,7 +550,7 @@ const DEMO = [['18 feb', .44, .42, 1.75], ['13 march', .5, .12, 1.3], ['18 april
   try { R = new Renderer($('gl')); R.max = TOUCH ? 32 : 40; } catch (e) { console.error(e); return toast('This browser has no WebGL 2. Open the page in an up-to-date Safari or Chrome.', 60000); }
   $('gl').addEventListener('webglcontextlost', e => { e.preventDefault(); toast('The graphics memory ran out. Reload the page and use fewer prints.', 60000); });
   busy('Loading the example deck…', 0); fit(); render(); requestAnimationFrame(loop); let done = 0;
-  const got = await Promise.all(DEMO.map(async ([t, x, y, z], i) => { try { const b = await decode(await (await fetch(`demo/p${String(i + 1).padStart(2, '0')}.jpg`)).blob()), c = shrink(b, 900); busy('Loading the example deck…', ++done / DEMO.length); return mkItem(c, { th: thumb(c), text: t, crop: { x, y, z }, crop0: { x, y, z } }); } catch { return null; } }));
+  const got = await Promise.all(DEMO.map(async ([t, x, y, z], i) => { try { const b = await decode(await (await fetch(`demo/p${String(i + 1).padStart(2, '0')}.jpg`)).blob()), c = shrink(b, 900); busy('Loading the example deck…', ++done / DEMO.length); return mkItem(c, { th: thumb(c), text: t, date: `${YEAR}-${String(MON.indexOf(t.split(' ')[1]) + 1).padStart(2, '0')}-${t.split(' ')[0].padStart(2, '0')}`, auto: true, crop: { x, y, z }, crop0: { x, y, z } }); } catch { return null; } }));
   try { await Promise.race([Promise.all(FONTS.map(f => document.fonts.load(`${f[0] === 'Caveat' ? 500 : 400} 40px "${f[0]}"`, 'a\u044f'))), new Promise(r => setTimeout(r, 3500))]); } catch { }
   if (demo.photos && !deck.photos.length) deck.photos = got.filter(Boolean); busy(null); aria(); ver++; dirty = true; render();
   if (!CALM && S.mode === 'photos') startAuto(); new ResizeObserver(fit).observe($('view')); window.ready = true; setTimeout(nudgeTabs, 1400);

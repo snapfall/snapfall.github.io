@@ -126,3 +126,4 @@ dialog div{padding:0 0 0 28px;align-self:end;display:grid;gap:10px}dialog button
 
 .adjust{position:relative;display:grid;gap:2px;width:100%;padding:13px 44px 13px 14px;border:1px solid var(--ink);text-align:left}.adjust b{font-weight:300}.adjust span{font-size:13px;color:var(--mute)}.adjust svg,.backto svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.2}.adjust svg{position:absolute;right:14px;top:50%;translate:0 -50%;transition:transform 160ms ease}@media(hover:hover) and (pointer:fine){.adjust:hover svg{transform:translateX(3px)}}
 .backto{display:flex;align-items:center;gap:6px;min-height:44px;margin-left:-4px}
+input[type=date]{appearance:none;-webkit-appearance:none;min-width:0;width:100%;max-width:190px;height:40px;border:1px solid var(--ink);border-radius:0;background:none;padding:0 10px;font-size:16px;text-align:left}input[type=date]::-webkit-date-and-time-value{text-align:left}

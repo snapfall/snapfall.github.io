@@ -122,7 +122,7 @@ async function addPhotos(files) {
   busy(null); if (bad) toast(`${bad} file${bad > 1 ? 's' : ''} couldn’t be opened. Try JPG or PNG.`);
   if (!got.length) return; if (demo.photos) { ex.photos = deck.photos; deck.photos = got; demo.photos = false; } else deck.photos.push(...got); if (S.mode === 'photos') tab = 'media'; ex.tab = undefined;
   resetDeck(); render(); await intro();
-  const none = got.filter(x => !x.date).length; if (!bad && S.cap.dates) toast(!none ? 'Dates added from your photos. Change them in Caption.' : none === got.length ? 'No dates inside these photos. Tap “+ date” on a print to add one.' : `${none} of ${got.length} photos ${none > 1 ? 'have' : 'has'} no date. Tap “+ date” on the print to add it.`, 6000);
+  const none = got.filter(x => !x.date).length; if (!bad && S.cap.dates) toast(!none ? 'Dates added from your photos. Change them in Caption.' : none === got.length ? 'These photos have no date inside. Tap “+ date” on a print to add one, or leave it: it won’t be in the video.' : `${none} of ${got.length} photos ${none > 1 ? 'have' : 'has'} no date. Tap “+ date” to add one, or leave it: it won’t be in the video.`, none ? 9000 : 6000);
 }
 let vfile = null, vdur = 0, cutting = 0;
 async function cutVideo(file) {
@@ -271,9 +271,9 @@ const pop = () => { const f = $('follow'); f.classList.remove('on'); void f.offs
 $('follow').onclick = () => { liked = true; try { localStorage.setItem(KEY + '-liked', '1'); } catch { } pop(); $('ltext').textContent = 'Thank you! Your video is waiting for you here.'; const back = () => { if (document.visibilityState === 'visible') { document.removeEventListener('visibilitychange', back); if ($('love').open) setTimeout(pop, 250); } }; document.addEventListener('visibilitychange', back); };
 $('lgo').onclick = () => { $('love').close(); go(); }; $('lclose').onclick = () => $('love').close();
 const go = () => exportTake().catch(e => { console.error(e); endExport(); if (take?.auto) dropTake(); toast(e.user || 'The export stopped. Close other tabs and try again.', 7000); });
-let blobOut, urlOut; const endExport = () => { exporting = false; for (const i of ['panel', 'tabs', 'bar']) $(i).inert = false; busy(null); fit(); prev = null; };
+let blobOut, urlOut; const endExport = () => { exporting = false; for (const i of ['panel', 'tabs', 'bar']) $(i).inert = false; busy(null); $('blank').hidden = true; fit(); prev = null; };
 async function exportTake(o = {}) {
-  if (exporting) return; const own = take; if (!take) take = autoTake(); const wasAuto = !own; stopAuto(); if (tab && getComputedStyle($('full')).display !== 'none') { tab = null; render(); fit(); } exporting = true; for (const i of ['panel', 'tabs', 'bar']) $(i).inert = true; busy('Preparing…', 0); const M = await lib(), W = S.out.res, H = Math.round(W * RATIO[S.out.ratio] / 2) * 2, fps = S.out.fps, spf = 240 / fps, frames = o.frames || Math.ceil(take.steps / spf), evs = [];
+  if (exporting) return; const own = take; if (!take) take = autoTake(); const wasAuto = !own; stopAuto(); if (tab && getComputedStyle($('full')).display !== 'none') { tab = null; render(); fit(); } $('toast').classList.remove('on'); $('blank').hidden = !items().some(asks); exporting = true; for (const i of ['panel', 'tabs', 'bar']) $(i).inert = true; busy('Preparing…', 0); const M = await lib(), W = S.out.res, H = Math.round(W * RATIO[S.out.ratio] / 2) * 2, fps = S.out.fps, spf = 240 / fps, frames = o.frames || Math.ceil(take.steps / spf), evs = [];
   const q = new M.Quality({ bitrate: Math.round(W * H * fps * .17) }), codec = await M.getFirstEncodableVideoCodec(['avc', 'hevc', 'vp9', 'av1'], { width: W, height: H, quality: q });
   if (!codec) throw Object.assign(Error('codec'), { user: 'This browser can’t make video files. Open the page in Safari 16.4+ or Chrome.' });
   const feed = (s, n, from, i) => { while (i.v < take.track.length && take.track[i.v][0] <= n) { const e = take.track[i.v++];[, s.f, s.p, s.fx, s.fy] = e; } stepSim(s, V.motion); }, V = view();

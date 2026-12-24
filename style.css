@@ -46,7 +46,7 @@ header a{justify-self:end;text-decoration:none;color:var(--mute);line-height:44p
 .b{right:-19px;top:-19px}.b::before{top:18px;right:0}.b::after{right:18px;top:0}
 .c{left:-19px;bottom:-19px}.c::before{bottom:18px;left:0}.c::after{left:18px;bottom:0}
 .d{right:-19px;bottom:-19px}.d::before{bottom:18px;right:0}.d::after{right:18px;bottom:0}
-#hint{position:absolute;right:7%;top:82%;white-space:nowrap;font-size:14px;pointer-events:none;transition:opacity 240ms ease;background:var(--ink);color:#fff;padding:3px 9px}
+#hint{position:absolute;right:7%;top:77%;white-space:nowrap;font-size:14px;pointer-events:none;transition:opacity 240ms ease;background:#fff;color:var(--ink);border:1px solid var(--ink);padding:3px 9px}
 #hint.off{opacity:0}
 #safe b{position:absolute;background:rgba(226,51,31,.13);outline:1px dashed rgba(226,51,31,.5);left:0;right:0;pointer-events:none}#safe b:nth-child(1){top:0;height:11.5%}#safe b:nth-child(2){bottom:0;height:19%}#safe b:nth-child(3){left:auto;width:12%;top:48%;bottom:19%}
 #empty{position:absolute;inset:32% 18%;border:1px dashed var(--ink)}
@@ -98,6 +98,9 @@ textarea{width:100%;min-height:72px;border:1px solid var(--ink);border-radius:0;
 @keyframes pop{0%{transform:scale(.4)}22%{transform:scale(1.75) rotate(-9deg)}40%{transform:scale(.86) rotate(5deg)}58%{transform:scale(1.2)}76%{transform:scale(.96)}100%{transform:none}}
 #follow i{width:5px;height:5px;background:#ff3b30;opacity:0}#follow.on i{animation:fly 640ms var(--out) 90ms}@keyframes fly{0%{opacity:1;transform:rotate(var(--r)) translateX(14px)}100%{opacity:0;transform:rotate(var(--r)) translateX(82px) scale(.3)}}
 #follow i:nth-of-type(1){--r:8deg}#follow i:nth-of-type(2){--r:52deg}#follow i:nth-of-type(3){--r:98deg}#follow i:nth-of-type(4){--r:140deg}#follow i:nth-of-type(5){--r:186deg}#follow i:nth-of-type(6){--r:230deg}#follow i:nth-of-type(7){--r:275deg}#follow i:nth-of-type(8){--r:320deg}
+#up{position:absolute;left:50%;bottom:3%;translate:-50% 0;display:flex;align-items:center;gap:12px;min-height:50px;padding:0 24px 0 20px;background:var(--ink);color:#fff;white-space:nowrap;z-index:2}#up svg{width:14px;fill:none;stroke:#fff;stroke-width:1.2}
+.ta{grid-area:t;align-self:stretch;z-index:2;width:66px;display:flex;align-items:center;margin-top:1px}#tr{justify-self:end;justify-content:flex-end;padding:0 14px calc(env(safe-area-inset-bottom,0px)) 0;background:linear-gradient(90deg,rgba(255,255,255,0),#fff 52%)}#tl{justify-self:start;padding:0 0 calc(env(safe-area-inset-bottom,0px)) 14px;background:linear-gradient(270deg,rgba(255,255,255,0),#fff 52%)}.ta svg{width:9px;fill:none;stroke:var(--ink);stroke-width:1.5}.ta:active{transform:none}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.chips button{min-height:38px;padding:0 12px;border:1px solid var(--line);font-size:14px}
 dialog{margin:auto;border:0;padding:0;background:#fff;max-width:min(760px,94vw);max-height:94dvh;overscroll-behavior:contain}dialog[open]{display:grid;grid-template-columns:auto minmax(220px,1fr)}
 dialog::backdrop{background:rgba(255,255,255,.94)}dialog video{display:block;max-height:80dvh;max-width:46vw;background:#eee;outline:1px solid var(--line)}
 dialog div{padding:0 0 0 28px;align-self:end;display:grid;gap:10px}dialog button{min-height:52px;border:1px solid var(--ink);padding:0 20px}
@@ -109,7 +112,7 @@ dialog div{padding:0 0 0 28px;align-self:end;display:grid;gap:10px}dialog button
   #view{grid-row:v;padding:21px 21px 20px}#bar{grid-column:auto;padding-bottom:8px}
   #tabs{flex-wrap:nowrap;overflow-x:auto;gap:22px;padding:2px var(--pad) calc(4px + env(safe-area-inset-bottom,0px));border-left:0;border-top:1px solid var(--line);border-bottom:0;scrollbar-width:none}#tabs::-webkit-scrollbar{display:none}#tabs button{flex:none;min-width:34px}
   #panel{height:38dvh;border-left:0;border-top:1px solid var(--line);padding:14px var(--pad) 24px}#panel.shut{display:none}
-  body.open #inapp,body.open #hint,body.open .cm{display:none}body.open #view{padding:0;border-bottom:1px solid var(--line)}
+  body.open #inapp,body.open #hint,body.open #up,body.open .cm{display:none}body.open #view{padding:0;border-bottom:1px solid var(--line)}
   dialog[open]{grid-template-columns:minmax(0,1fr)}dialog video{max-width:94vw;max-height:62dvh;margin:auto}dialog div{padding:16px}
 }
 @media(max-height:520px) and (min-width:821px){header{padding-block:0}#tabs{flex-wrap:nowrap;overflow-x:auto;padding-block:0;scrollbar-width:none}#tabs button{flex:none}#panel{padding-top:10px}#bar{padding-bottom:8px;padding-top:0}#view{padding:20px}}

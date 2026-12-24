@@ -4,9 +4,9 @@ const DT = 1 / 240;
 
 function mkSim() {
   return { f: 0, idx: 0, q: 0, qv: 0, cool: 0, rate: 0, cards: new Map(), h: 0, hv: 0,
-    pop: 0, popv: 0, press: 0, sw: 0, swv: 0, arc: new Map(), am: 0, p: false, fx: -1, fy: -1, ev: [], n: 0 };
+    pop: 0, popv: 0, press: 0, sw: 0, swv: 0, arc: new Map(), am: 0, jm: new Map(), still: 1, p: false, fx: -1, fy: -1, ev: [], n: 0 };
 }
-const cloneSim = s => ({ ...s, cards: new Map([...s.cards].map(([k, c]) => [k, { ...c }])), arc: new Map([...s.arc].map(([k, c]) => [k, { ...c }])), ev: [] });
+const cloneSim = s => ({ ...s, cards: new Map([...s.cards].map(([k, c]) => [k, { ...c }])), arc: new Map([...s.arc].map(([k, c]) => [k, { ...c }])), jm: new Map([...s.jm].map(([k, c]) => [k, { ...c }])), ev: [] });
 
 /* The wheel. Prints stand edge-on along an arc. Each one has
    e: 0 in its slot .. 1 lifted out and facing the viewer
@@ -35,6 +35,17 @@ function stepArc(s, m) {
   s.am = am;
 }
 
+/* Bounce. The chosen print jumps at the viewer on a loose spring, overshoots, swings back and stays there,
+   a little bigger than the rest. When it has to leave, a stiff spring takes it home first. b: 0 at home .. 1 at rest in front */
+function stepJump(s, m) {
+  s.still += DT; const J = (m.jump || 0) / 100, c0 = m.arc ? s.arc.get(s.idx) : null, on = J > 0 && s.rate < 7 && Math.abs(s.f - s.idx) < 0.5 && (c0 ? c0.e > 0.62 : s.still > 0.3 * m.dur);
+  if (on && !s.jm.has(s.idx)) s.jm.set(s.idx, { b: 0, v: 0 });
+  for (const [k, c] of s.jm) {
+    const up = on && k === s.idx, w = up ? 15.5 : 17, z = up ? 0.33 : 1; c.v += (w * w * ((up ? 1 : 0) - c.b) - 2 * z * w * c.v) * DT; c.b += c.v * DT;
+    s.am = Math.max(s.am, Math.abs(c.v) * 0.6, up ? Math.abs(1 - c.b) * 4 : c.b); if (!up && c.b < 0.0015 && Math.abs(c.v) < 0.02) s.jm.delete(k);
+  }
+}
+
 /* m: motion settings, dur in seconds */
 function stepSim(s, m) {
   s.n++;
@@ -51,7 +62,7 @@ function stepSim(s, m) {
       const c = s.cards.get(s.idx) || { u: 1, v: 0 };
       c.land = false; s.cards.set(s.idx, c);
     }
-    s.rate += 1 / 0.16;
+    s.rate += 1 / 0.16; s.still = 0;
     s.cool = 1 / Math.max(40, 11 * Math.abs(gap));
     s.popv += 16;
     const soft = Math.min(1, 5 / (s.rate + 1));
@@ -78,7 +89,8 @@ function stepSim(s, m) {
       if (c.land && Math.abs(c.u) < 0.0006 && Math.abs(c.v) < 0.01) s.cards.delete(k);
     }
   }
-  if (m.arc) stepArc(s, m);
+  if (m.arc) stepArc(s, m); else s.am = 0;
+  stepJump(s, m);
   const wq = Math.max((m.arc ? 5 : 6.5) / m.dur, s.rate * 1.9);
   s.qv += (wq * wq * (s.idx - s.q) - 2 * 0.82 * wq * s.qv) * DT; s.q += s.qv * DT;
   const wh = s.p ? 75 : 24;
@@ -90,13 +102,13 @@ function stepSim(s, m) {
 const isMoving = s => s.cards.size > 0 || s.am > 0.012 || s.p || Math.abs(s.f - s.idx) > 0.55 || Math.abs(s.qv) > 0.002 || Math.abs(s.idx - s.q) > 0.0005 ||
   Math.abs(s.swv) > 0.002 || Math.abs(s.popv) > 0.01 || Math.abs(s.hv) > 0.002 || s.press > 0.005;
 
-const poseOf = s => ({ q: s.q, idx: s.idx, h: s.h, pop: s.pop, press: s.press, sw: s.sw, fx: s.fx, fy: s.fy, am: s.am, qv: s.qv, arc: new Map([...s.arc].map(([k, c]) => [k, [c.e, c.v, c.s, c.x, c.r]])),
+const poseOf = s => ({ q: s.q, idx: s.idx, h: s.h, pop: s.pop, press: s.press, sw: s.sw, jm: new Map([...s.jm].map(([k, c]) => [k, [c.b, c.v]])), fx: s.fx, fy: s.fy, am: s.am, qv: s.qv, arc: new Map([...s.arc].map(([k, c]) => [k, [c.e, c.v, c.s, c.x, c.r]])),
   cards: new Map([...s.cards].map(([k, c]) => [k, [c.u, c.v]])) });
 function mixPose(a, b, t) {
   const l = (x, y) => x + (y - x) * t, cards = new Map();
   for (const [k, c] of b.cards) { const o = a.cards.get(k); cards.set(k, o ? [l(o[0], c[0]), l(o[1], c[1])] : [c[0], c[1]]); }
   for (const [k, c] of a.cards) if (!b.cards.has(k)) cards.set(k, k < b.idx ? [l(c[0], 1), c[1]] : [l(c[0], 0), 0]);
-  return { ...b, out: a.out != null && b.out != null ? l(a.out, b.out) : b.out, q: l(a.q, b.q), h: l(a.h, b.h), pop: l(a.pop, b.pop), sw: l(a.sw, b.sw), cards, arc: new Map([...b.arc].map(([k, c]) => { const o = a.arc.get(k); return [k, o ? c.map((v, i) => l(o[i], v)) : c]; })) };
+  return { ...b, out: a.out != null && b.out != null ? l(a.out, b.out) : b.out, q: l(a.q, b.q), h: l(a.h, b.h), pop: l(a.pop, b.pop), sw: l(a.sw, b.sw), cards, jm: new Map([...b.jm || []].map(([k, c]) => { const o = a.jm?.get(k); return [k, o ? [l(o[0], c[0]), l(o[1], c[1])] : c]; })), arc: new Map([...b.arc].map(([k, c]) => { const o = a.arc.get(k); return [k, o ? c.map((v, i) => l(o[i], v)) : c]; })) };
 }
 
 /* Auto play. ph is time measured in prints (seconds / "every"), the result is a dial position.

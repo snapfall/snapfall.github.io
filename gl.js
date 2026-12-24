@@ -277,7 +277,12 @@ class Renderer {
     const [sx, cX, sy, cY, sz, cZ] = [Math.sin(rx), Math.cos(rx), Math.sin(ry), Math.cos(ry), Math.sin(rz), Math.cos(rz)];
     // column-major Rz * Ry * Rx
     const m = [cZ * cY, sz * cY, -sy, cZ * sy * sx - sz * cX, sz * sy * sx + cZ * cX, cY * sx, cZ * sy * cX + sz * sx, sz * sy * cX - cZ * sx, cY * cX];
-    return { x, y, z, m, bend, a, cw, ch, r, th: st.thick / 100 * .02 * cw / .6, d, id, dir };
+    return this.jump(k, P, S, { x, y, z, m, bend, a, cw, ch, r, th: st.thick / 100 * .02 * cw / .6, d, id, dir });
+  }
+  /* bounce: towards the viewer, growing around its own place on the screen and drifting a little to the middle */
+  jump(k, P, S, c) {
+    const j = P.jm?.get(k); if (!j) return c; const J = (S.motion.jump || 0) / 100, D = this.D, H = this.H / this.W, [b, v] = j, s0 = D / (D - c.z), most = Math.max(1, Math.min(1.1 / c.cw, H * .98 / c.ch) / s0), big = Math.min(most, 1 + J * (.27 * b + .62 * Math.max(0, b - 1))), size = s0 * big, to = 1 - .4 * J * Math.min(1, Math.max(0, b));
+    c.x = c.x * s0 * to / size; c.y = c.y * s0 * (1 - .15 * J * Math.min(1, Math.max(0, b))) / size; c.z = D - D / size; c.bend += Math.max(-.22, Math.min(.22, -v * .02 * J)); c.jb = b * J; return c;
   }
   /* wheel: slot on the arc, then lifted out edge first and turned to the viewer */
   placeArc(k, P, S, n) {
@@ -290,7 +295,7 @@ class Renderer {
     const [a1, c1, a2, c2, a3, c3] = [Math.sin(rx), Math.cos(rx), Math.sin(yaw), Math.cos(yaw), Math.sin(rz), Math.cos(rz)];
     const m = [c3 * c2, a3 * c2, -a2, c3 * a2 * a1 - a3 * c1, a3 * a2 * a1 + c3 * c1, c2 * a1, c3 * a2 * c1 + a3 * a1, a3 * a2 * c1 - c3 * a1, c2 * c1];
     const far = Math.abs(d), a = E > .05 ? 1 : (1 - Math.max(0, Math.min(1, far - (st.depth - 1)))) * (1 - Math.max(0, Math.min(1, (Math.abs(th) - 2.5) / .4)));
-    return { x, y, z, m, bend: mo.flex / 100 * Math.max(-1.4, Math.min(1.4, v * .07)), a, cw, ch, r, th: st.thick / 100 * .02 * cw / .6, d, id, dir: 1, bd: [0, 1], e: E, gap: E > .05 ? Math.max(.03, z - zs) : .03 };
+    const c = this.jump(k, P, S, { x, y, z, m, bend: mo.flex / 100 * Math.max(-1.4, Math.min(1.4, v * .07)), a, cw, ch, r, th: st.thick / 100 * .02 * cw / .6, d, id, dir: 1, bd: [0, 1], e: E }); c.gap = E > .05 ? Math.max(.03, c.z - zs) : .03; return c;
   }
   /* The whole deck leaves (or, played backwards, arrives). t in ms, OUT.len long. A pure function of time, so it is always smooth and always ends.
      Deck: opens like an accordion, winds into a spiral as tall as the frame, turns once and screws itself out of the top.
@@ -343,7 +348,7 @@ class Renderer {
       const c = pre || this.place(k, P, S, n, role); if (c.a <= 0) continue;
       const D = this.D, near = role ? (role === 'ghost' ? 0 : -1) : k < P.idx || P.cards.has(k) ? 0 : -1;
       if (st.shadow > 0) {                                // soft contact shadow, wider the higher the print floats
-        const gap = pre ? c.gap : near === 0 ? Math.max(.012, c.z + .02) : st.persp / 100 * .55 * .5 + .018, sg = .007 + gap * .1, sh = this.pr.sh, zr = c.z - gap;
+        const gap = pre ? c.gap : near === 0 || c.jb > .01 ? Math.max(.012, c.z + .02) : st.persp / 100 * .55 * .5 + .018, sg = .007 + gap * .1, sh = this.pr.sh, zr = c.z - gap;
         gl.useProgram(sh.p); gl.bindVertexArray(this.empty); gl.disable(gl.CULL_FACE); const q = sh.u; gl.uniform2f(q.uS, c.cw, c.ch); gl.uniform1f(q.uH, H); gl.uniform1f(q.uD, D); gl.uniform1f(q.uSig, sg); gl.uniform1f(q.uZ, zr);
         gl.uniform2f(q.uC, c.x + .004 + gap * .16, c.y - .008 - gap * .34); gl.uniformMatrix2fv(q.uR2, false, [c.m[0], c.m[1], c.m[3], c.m[4]]); gl.uniform1f(q.uA, c.a * st.shadow / 100 * .85 / (1 + gap * 3.2)); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       }

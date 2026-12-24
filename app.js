@@ -31,6 +31,7 @@ const FONTS = [['Reenie Beanie', 1.35], ['Nothing You Could Do', .82], ['Caveat'
 const PRESETS = {
   photos: {
     slow: ['Slow Swing', 'Calm, back and forth', 'swing', .5, { dur: .8, flex: 55, tumble: 22, gloss: 80 }],
+    pop: ['Pop Out', 'Jumps at you, then settles', 'beat', 1.2, { dur: .5, flex: 60, tumble: 28, gloss: 65, jump: 100 }],
     beat: ['On the Beat', 'One print per beat, 100 BPM', 'beat', .6, { dur: .4, flex: 70, tumble: 34, gloss: 60 }],
     double: ['Double Tap', 'Two quick, then a pause', 'double', .42, { dur: .38, flex: 75, tumble: 40, gloss: 70 }],
     deal: ['Deal In', 'Prints land one by one', 'deal', .42, { dur: .62, flex: 65, tumble: 46, gloss: 75 }, { mess: 26 }],
@@ -43,6 +44,7 @@ const PRESETS = {
   },
   wheel: {
     shelf: ['Bookshelf', 'Out, a look, back in', 'beat', .95, { dur: .62 }],
+    pop: ['Pop Out', 'Jumps at you, then settles', 'beat', 1.35, { dur: .55, recoil: 80, jump: 100 }],
     browse: ['Browse', 'There and back, calm', 'swing', .8, { dur: .75, gloss: 55 }],
     fortune: ['Wheel of Fortune', 'Spins, slows, picks one', 'brake', .42, { dur: .5, recoil: 85 }],
     wave: ['Shock Wave', 'Heavy landings, big ripple', 'beat', 1.1, { dur: .55, recoil: 100, tumble: 20 }, { space: 44 }],
@@ -62,7 +64,7 @@ const PRESETS = {
 const MODES = [['swing', 'Swing', 'Goes to the last print and back, slowing down at both ends.'], ['loop', 'Loop', 'Always forward at one speed. After the last print comes the first.'], ['bounce', 'Back and forth', 'To the end and back at one speed.'], ['beat', 'Beat', 'Each print stands still, then changes quickly.'], ['double', 'Double', 'Two quick changes, then a pause.'], ['once', 'Once', 'One pass, then holds on the last print.'], ['deal', 'Deal in', 'Starts from the last print, the others land on top.'], ['rush', 'Speed up', 'Starts slowly and gets faster.'], ['brake', 'Slow down', 'Starts fast, does one extra lap and slows to a stop.'], ['rewind', 'Rewind', 'Forward, a short pause, then fast back to the start.'], ['stopgo', 'Freeze', 'Plays, freezes for a moment, plays on.'], ['scratch', 'Scratch', 'Jumps back and forth like a DJ on a record.']];
 const BACK = [['White', 'solid', '#ffffff', '#ffffff'], ['Chalk', 'paper', '#eceae4', '#ffffff'], ['Butter', 'solid', '#f5dd6b', '#ffffff'], ['Cherry', 'solid', '#b3121d', '#ffffff'], ['Ink', 'solid', '#0f0f10', '#ffffff'], ['Cloud', 'radial', '#ffffff', '#c9ccd0'], ['Dusk', 'linear', '#f7c6a3', '#7f9ed1'], ['Rosy', 'linear', '#ffe3e3', '#e58fa0'],
   ['Notebook', 'dots', '#f6f5f1', '#8e8c86'], ['Grid', 'grid', '#ffffff', '#b9c6d8'], ['Gingham', 'gingham', '#ffffff', '#d23a3a'], ['Checker', 'checker', '#ffffff', '#111111'], ['Deckchair', 'stripes', '#ffffff', '#7fb2dd'], ['Kraft', 'paper', '#c9a982', '#ffffff'], ['Green screen', 'solid', '#00d640', '#ffffff']];
-const STACK = { size: 57, space: 40, angle: 66, persp: 13, depth: 5, mess: 14, thick: 55, shadow: 50, px: 5, py: 24, dir: 'right', endless: true }, MOTION = { dur: 0.52, flex: 60, tumble: 28, gloss: 55, recoil: 100, steady: false };
+const STACK = { size: 57, space: 40, angle: 66, persp: 13, depth: 5, mess: 14, thick: 55, shadow: 50, px: 5, py: 24, dir: 'right', endless: true }, MOTION = { dur: 0.52, flex: 60, tumble: 28, gloss: 55, recoil: 100, steady: false, jump: 0 };
 const WHEEL = { size: 56, space: 30, curve: 62, turn: 77, roll: 0, gap: 45, persp: 46, depth: 10, mess: 0, thick: 85, shadow: 45, px: 0, py: 74, lift: -24, smile: false, endless: true };
 const YEAR = new Date(Date.now() - 75 * 864e5).getFullYear();    // recaps are still about last year until mid March
 const TITLE = { on: true, text: `My ${YEAR} in photos`, font: 'Geist Thin', size: 92, color: 'auto', look: 'plain', align: 'center', caps: false, behind: false, x: 50, y: 9, tilt: 0, space: 0, line: 105 };
@@ -73,8 +75,8 @@ const DEF = {
   frame: { fmt: 'square', finish: 'scan', border: 100, radius: 12, ...FINISH.scan[1] },
   cap: { font: 'Reenie Beanie', size: 100, color: '#1d2430', tilt: -2, x: 0, y: 0 }, vtext: 'may i have this dance?',
   stack: { photos: { ...STACK }, video: { ...STACK, mess: 6 }, wheel: { ...WHEEL } },
-  motion: { photos: { ...MOTION }, video: { ...MOTION, dur: .42, tumble: 20, recoil: 30, steady: true }, wheel: { arc: true, dur: .62, flex: 40, tumble: 12, gloss: 42, recoil: 60 } },
-  auto: { photos: { preset: 'slow', mode: 'swing', every: .5 }, video: { preset: 'clean', mode: 'loop', every: 4 / 60 }, wheel: { preset: 'shelf', mode: 'beat', every: .95 } },
+  motion: { photos: { ...MOTION }, video: { ...MOTION, dur: .42, tumble: 20, recoil: 30, steady: true }, wheel: { arc: true, dur: .62, flex: 40, tumble: 12, gloss: 42, recoil: 60, jump: 0 } },
+  auto: { photos: { preset: 'slow', mode: 'swing', every: .5, jump: 0, edited: false }, video: { preset: 'clean', mode: 'loop', every: 4 / 60, edited: false }, wheel: { preset: 'shelf', mode: 'beat', every: .95, jump: 0, edited: false } },
   bg: { type: 'solid', c1: '#ffffff', c2: '#ffffff', angle: 0, scale: 25, blur: 0, dim: 0 },
   dial: { show: true, style: 'ruler', count: true, finger: false, x: 94, y: 45, len: 44, ink: 'auto' },
   snd: { on: true, click: 80, paper: 80 }, out: { ratio: '9:16', res: 1080, fps: 60, blur: 50, safe: false },
@@ -272,7 +274,7 @@ async function exportTake(o = {}) {
   const out = new M.Output({ format: new M.Mp4OutputFormat({ fastStart: 'in-memory' }), target: new M.BufferTarget() }), cv = el('canvas', { width: W, height: H }), g = cv.getContext('2d', { alpha: false }), vs = new M.CanvasSource(cv, { codec, quality: q, keyFrameInterval: 1 }); out.addVideoTrack(vs, { frameRate: fps });
   let as = null; if (S.snd.on) { try { if (!await M.canEncodeAudio('aac', { numberOfChannels: 2, sampleRate: 48000 })) (await import('./vendor/aac-encoder.js')).registerAacEncoder(); as = new M.AudioBufferSource({ codec: 'aac', quality: new M.Quality({ bitrate: 192000 }) }); out.addAudioTrack(as); } catch (e) { console.warn(e); as = null; } }
   await out.start(); if (as) { await as.add(await Sound.render(evs, frames / fps, S.snd)); as.close(); }
-  await document.fonts.ready; R.size(W, H); syncTitle(W, H, inkOf()); s = cloneSim(take.init); s.n = 0; i = { v: 0 }; const ink = inkOf(), sh = S.out.blur / 100, blurN = p => { let v = 0; for (const c of p.cards.values()) v = Math.max(v, Math.abs(c[1])); if (V.motion.arc) v = Math.max(p.am * .5, Math.abs(p.qv) * .12); return sh ? Math.max(4, Math.min(26, Math.ceil(v * sh * 260 / fps))) : 1; }; let t0 = performance.now();
+  await document.fonts.ready; R.size(W, H); syncTitle(W, H, inkOf()); s = cloneSim(take.init); s.n = 0; i = { v: 0 }; const ink = inkOf(), sh = S.out.blur / 100, blurN = p => { let v = 0; for (const c of p.cards.values()) v = Math.max(v, Math.abs(c[1])); for (const c of p.jm.values()) v = Math.max(v, Math.abs(c[1]) * .3); if (V.motion.arc) v = Math.max(p.am * .5, Math.abs(p.qv) * .12); return sh ? Math.max(4, Math.min(26, Math.ceil(v * sh * 260 / fps))) : 1; }; let t0 = performance.now();
   for (let f = 0; f < frames; f++) {
     const a = poseOf(s); for (let k = 0; k < spf; k++) feed(s, f * spf + k, 0, i); const b = poseOf(s); s.ev.length = 0;
     R.draw(a, sh ? mixPose(a, b, sh) : b, b.cards.size || b.am > .05 || Math.abs(b.qv) > .05 ? blurN(b) : 1, V, face, items().length); g.drawImage(R.c, 0, 0); layText(g, W, H, ink, false); drawDial(g, W, H, b, S, items().length, ink);
@@ -299,7 +301,7 @@ const P = $('panel'), add = (...n) => P.append(...n), h2 = t => add(el('h2', { t
 const TIP = {
   dur: ['How long one print stays in the air. Lower is snappy, higher is slow and dreamy.', .25, 1.3], flex: ['How much the print bends in the air, like real photo paper. 0 is a stiff card.', 0, 100],
   tumble: ['How much the print turns in the air. On the deck, high values show its black back.', 0, 100], wave: ['When a print goes back in, it pushes its neighbours and the push runs both ways through the wheel.', 0, 100], curve: ['0 is a straight shelf, 100 is a small round wheel.', 0, 100], turn: ['0 shows the pictures, 90 shows only the edges.', 5, 88], gap: ['Free space around the place where a print comes out.', 0, 100], gloss: ['The streak of light that runs over the print when it tilts. 0 is matte.', 0, 100],
-  recoil: ['How much the rest of the deck shakes when a print leaves or lands.', 0, 100], every: ['Time per print. Lower is faster.'],
+  jump: ['The print jumps at the viewer, springs back a little and stays there, bigger than the rest. Then it goes back.', 0, 100], recoil: ['How much the rest of the deck shakes when a print leaves or lands.', 0, 100], every: ['Time per print. Lower is faster.'],
   persp: ['How quickly the prints get smaller towards the back.', 2, 90], mess: ['How untidy the pile is. 0 is a perfect stack.', 0, 100], thick: ['Thickness of the paper edge. Easiest to see when a print turns.', 5, 100], depth: ['How many prints you can see behind the front one.', 1, 12],
   flash: ['Camera flash: a bright centre and dark corners, like a photo at a party.'], fade: ['Lifts the black tones to grey, like an old print.'], glow: ['Soft light that spreads around the bright parts.'], chem: ['Stains and uneven colour from the developing chemicals.'], tint: ['Left is greener, right is pinker.'], soft: ['Blurs small details, like a cheap plastic lens.'],
   rough: ['A ragged edge around the picture, as if the film was peeled by hand.'], blur: ['Smears fast movement, like a real camera. It is added in the export, the preview shows less of it.'], fps: ['How many prints are made from each second of video. More is smoother, fewer looks like a flipbook.']
@@ -340,6 +342,22 @@ const F1 = () => touch(true), F0 = () => touch(false), sgn = v => v > 0 ? '+' + 
 const oneRef = () => { const it = cur(); return it ? `Photo ${items().indexOf(it) + 1}` : ''; };
 const printTile = o => (b, v, t) => { const it = cur(); if (it) { const j = o(v), F = FORMATS[j.frame?.fmt || S.frame.fmt], c = el('canvas', { width: 150, height: Math.round(150 * F.h / F.w) }); R.preview(c, job(it, { noInk: true, ...j })); dirty = true; b.append(c); } b.append(t); };
 
+/* Everything that matters for the chosen move on one page. The move keeps playing while it is adjusted */
+let tune = null;
+function tuneUI(p) {
+  const a = A(), w = LK() === 'wheel', s = St(), m = Mo(), S0 = { ...DEF.stack[LK()], ...p?.[5] }, M0 = { ...DEF.motion[LK()], ...p?.[4] }, d = S.dial, D = DEF.dial, sn = S.snd, key = a.preset, name = p?.[0] || 'Your move';
+  const ed = f => () => { a.edited = true; f?.(); save(); if (!autoOn) startAuto(); dirty = true; }, f0 = ed(F0), quiet = ed(() => { }), sec = v => v.toFixed(2) + ' s';
+  const bk = el('button', { className: 'backto', onclick: () => { tune = null; render(true); P.scrollTop = 0; } }); bk.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>'; bk.append('All moves'); add(bk);
+  h2(name); const len = el('p'), upd = () => len.textContent = items().length > 1 ? `The video will be ${autoSecs().toFixed(1)} s long.` : ''; upd(); add(len);
+  sl('Speed', a, 'every', 2 / 60, 1.5, { step: 1 / 60, tip: true, on: ed(upd), def: p ? (p[3] < .09 && S.mode === 'video' ? 1 / S.vid.fps : p[3]) : undefined, fmt: sec }); sl('Flight time', m, 'dur', .2, 1.4, { step: .02, on: quiet, def: M0.dur, tip: true, fmt: sec });
+  sl('Bend', m, 'flex', 0, 100, { on: quiet, def: M0.flex, tip: true }); sl('Tumble', m, 'tumble', 0, 100, { on: quiet, def: M0.tumble, tip: true }); sl(w ? 'Shock wave' : 'Deck shake', m, 'recoil', 0, 100, { on: quiet, def: M0.recoil, tip: true }); sl('Gloss', m, 'gloss', 0, 100, { on: quiet, def: M0.gloss, tip: true });
+  if (S.mode !== 'video') sl('Bounce', m, 'jump', 0, 100, { on: ed(() => a.jump = m.jump), def: M0.jump, tip: true });
+  h2('Layout'); sl('Print size', s, 'size', 35, w ? 85 : 95, { on: f0, def: S0.size }); sl('Spacing', s, 'space', w ? 4 : 0, 100, { on: f0, def: S0.space }); if (w) { sl('Curve', s, 'curve', 0, 100, { on: f0, def: S0.curve }); sl('Wheel height', s, 'py', -100, 120, { on: f0, def: S0.py }); } else { sl('Angle', s, 'angle', 0, 90, { on: f0, def: S0.angle, fmt: v => v + '°' }); sl('Up / down', s, 'py', -50, 50, { on: f0, def: S0.py }); } sl('Mess', s, 'mess', 0, 100, { on: f0, def: S0.mess });
+  h2('Sound'); ck('Sound on, included in the video', sn, 'on', ed(() => Sound.unlock())); sl('Dial clicks', sn, 'click', 0, 100, { on: ed(() => Sound.unlock()), def: 80 }); sl('Paper', sn, 'paper', 0, 100, { on: ed(() => Sound.unlock()), def: 80 });
+  h2('Dial'); ck('Show the dial in the video', d, 'show', f0); ck('Print counter', d, 'count', f0); seg('Style', [['ruler', 'Ruler'], ['ladder', 'Ladder'], ['dots', 'Dots']], d.style, v => { d.style = v; f0(); }); color('Colour', d, 'ink', f0, ['#0b0b0b', '#ffffff', '#e2331f']); btns(['Match the backdrop', () => { d.ink = 'auto'; f0(); render(true); }, d.ink === 'auto']);
+  sl('Length', d, 'len', 20, 90, { on: f0, def: D.len }); sl('Left / right', d, 'x', 14, 99, { on: f0, def: D.x }); sl('Up / down', d, 'y', 20, 80, { on: f0, def: D.y });
+  resetBtn(p ? name : 'your move', () => { const f = fresh(), k = LK(); S.stack[k] = { ...f.stack[k], endless: S.stack[k].endless }; S.snd = f.snd; S.dial = f.dial; a.jump = 0; usePreset(key || DEF.auto[k].preset); });
+}
 const PANELS = {
   media() {
     if (S.mode === 'video') {
@@ -358,8 +376,10 @@ const PANELS = {
     h2(`Crop, photo ${i + 1}`); cropUI(c.crop, () => c.ver++); btns(['Reset crop', () => { Object.assign(c.crop, c.crop0 || { x: .5, y: .36, z: 1 }); c.ver++; F0(); render(true); }]);
   },
   auto() {
-    const a = A(), set = PRESETS[LK()], n = items().length; h2(S.mode === 'video' ? 'Ready-made moves for video' : 'Ready-made moves');
-    const g = el('div', { className: 'pre' }); for (const [k, p] of Object.entries(set)) { const b = el('button', {}, el('b', { textContent: p[0] }), el('span', { textContent: p[1] })); b.setAttribute('aria-pressed', a.preset === k); b.onclick = () => { usePreset(k); render(true); }; g.append(b); } add(g);
+    const a = A(), set = PRESETS[LK()], n = items().length, open = () => { tune = LK(); render(true); P.scrollTop = 0; }; if (tune === LK()) return tuneUI(set[a.preset]);
+    { const nm = set[a.preset]?.[0] || 'your move', b = el('button', { className: 'adjust', onclick: open }, el('b', { textContent: `Adjust ${nm}` }), el('span', { textContent: 'Speed, flight, layout, sound, dial' })); b.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>'); add(b); } h2(S.mode === 'video' ? 'Ready-made moves for video' : 'Ready-made moves');
+    if (S.mode !== 'video') { const o = { on: Mo().jump > 0 }; ck('Bounce: each print jumps at the viewer', o, 'on', () => { Mo().jump = a.jump = o.on ? 80 : 0; F0(); if (!autoOn) startAuto(); }); }
+    const g = el('div', { className: 'pre' }); for (const [k, p] of Object.entries(set)) { const b = el('button', {}, el('b', { textContent: p[0] }), el('span', { textContent: a.preset === k && a.edited ? 'Adjusted by you' : p[1] })); b.setAttribute('aria-pressed', a.preset === k); b.onclick = () => { if (a.preset === k) return open(); usePreset(k); render(true); }; g.append(b); } add(g);
     const len = el('p'); const upd = () => { len.textContent = n > 1 ? `The video will be ${autoSecs().toFixed(1)} s long. Press Export, no recording needed.` : ''; }; upd(); add(len);
     h2('Your own'); seg('', MODES.filter(m => S.mode === 'video' || m[0] !== 'stopgo').map(m => [m[0], m[1]]), a.mode, v => { a.mode = v; a.preset = null; save(); stopAuto(); startAuto(); render(true); }); note(MODES.find(m => m[0] === a.mode)[2]);
     sl('Speed', a, 'every', 2 / 60, 1.5, { step: 1 / 60, tip: true, on: () => { a.preset = null; [...g.children].forEach(x => x.setAttribute('aria-pressed', false)); upd(); save(); if (!autoOn) startAuto(); }, fmt: v => v.toFixed(2) + ' s' });
@@ -404,10 +424,10 @@ const PANELS = {
     ck('Endless deck, the first print follows the last', s, 'endless', F0); resetBtn('stack', () => { S.stack[LK()] = fresh().stack[LK()]; S.dial.x = DEF.dial.x; });
   },
   motion() {
-    if (LK() === 'wheel') { const m = Mo(), D = DEF.motion.wheel; sl('Flight time', m, 'dur', .2, 1.4, { step: .02, on: moved, def: D.dur, tip: true, fmt: v => v.toFixed(2) + ' s' }); sl('Shock wave', m, 'recoil', 0, 100, { on: moved, def: D.recoil, tip: true }); sl('Bend', m, 'flex', 0, 100, { on: moved, def: D.flex, tip: true }); sl('Tumble', m, 'tumble', 0, 100, { on: moved, def: D.tumble, tip: true }); sl('Gloss', m, 'gloss', 0, 100, { on: moved, def: D.gloss, tip: true }); return resetBtn('motion', () => { S.motion.wheel = fresh().motion.wheel; }); }
+    if (LK() === 'wheel') { const m = Mo(), D = DEF.motion.wheel; sl('Flight time', m, 'dur', .2, 1.4, { step: .02, on: moved, def: D.dur, tip: true, fmt: v => v.toFixed(2) + ' s' }); sl('Bounce', m, 'jump', 0, 100, { on: () => { A().jump = m.jump; moved(); }, def: 0, tip: true }); sl('Shock wave', m, 'recoil', 0, 100, { on: moved, def: D.recoil, tip: true }); sl('Bend', m, 'flex', 0, 100, { on: moved, def: D.flex, tip: true }); sl('Tumble', m, 'tumble', 0, 100, { on: moved, def: D.tumble, tip: true }); sl('Gloss', m, 'gloss', 0, 100, { on: moved, def: D.gloss, tip: true }); return resetBtn('motion', () => { S.motion.wheel = fresh().motion.wheel; }); }
     const m = Mo(), D = DEF.motion[LK()], s = St();
     seg('Prints leave', [[true, 'Under'], [false, 'Over']], m.steady, v => { m.steady = v; moved(); }); note(S.mode === 'video' ? 'Under: the picture in the middle is never covered, so your clip reads clearly. Over: prints fly in front of it.' : 'Over: prints fly towards the viewer. Under: the front photo is never covered, good for very fast decks.');
-    sl('Flight time', m, 'dur', .2, 1.4, { step: .02, on: moved, def: D.dur, tip: true, fmt: v => v.toFixed(2) + ' s' }); sl('Bend', m, 'flex', 0, 100, { on: moved, def: D.flex, tip: true }); sl('Tumble', m, 'tumble', 0, 100, { on: moved, def: D.tumble, tip: true }); sl('Gloss', m, 'gloss', 0, 100, { on: moved, def: D.gloss, tip: true }); sl('Deck shake', m, 'recoil', 0, 100, { on: moved, def: D.recoil, tip: true });
+    sl('Flight time', m, 'dur', .2, 1.4, { step: .02, on: moved, def: D.dur, tip: true, fmt: v => v.toFixed(2) + ' s' }); if (S.mode !== 'video') sl('Bounce', m, 'jump', 0, 100, { on: () => { A().jump = m.jump; moved(); }, def: 0, tip: true }); sl('Bend', m, 'flex', 0, 100, { on: moved, def: D.flex, tip: true }); sl('Tumble', m, 'tumble', 0, 100, { on: moved, def: D.tumble, tip: true }); sl('Gloss', m, 'gloss', 0, 100, { on: moved, def: D.gloss, tip: true }); sl('Deck shake', m, 'recoil', 0, 100, { on: moved, def: D.recoil, tip: true });
     seg('Exit side', [['right', 'Bottom right'], ['left', 'Bottom left']], s.dir, v => { if (v !== s.dir) { s.px *= -1; S.dial.x = v === 'left' ? 15 : 94; } s.dir = v; moved(); }); resetBtn('motion', () => { if (s.dir === 'left') { s.dir = 'right'; s.px *= -1; S.dial.x = DEF.dial.x; } S.motion[LK()] = fresh().motion[LK()]; });
   },
   back() {
@@ -434,7 +454,7 @@ function toastBtn(m, l, f) { toast(m, 6000); $('toast').append(el('button', { te
 function removeAt(i) { const L = deck.photos, now = cur(), it = L.splice(i, 1)[0], k = Math.max(0, now === it ? Math.min(i, L.length - 1) : L.indexOf(now)); stopAuto(); resetDeck(); sim.idx = sim.f = sim.q = sim.h = k; render(true); toastUndo(it, i); }
 function toastUndo(it, i) { toastBtn('Photo removed.', 'Undo', () => { deck.photos.splice(i, 0, it); resetDeck(); render(); }); }
 function usePreset(k) {
-  const p = PRESETS[LK()][k], a = A(), s = St(), D = DEF.stack[LK()]; stopDemo(); a.preset = k; a.mode = p[2]; a.every = p[3] < .09 && S.mode === 'video' ? 1 / S.vid.fps : p[3]; Object.assign(Mo(), DEF.motion[LK()], p[4]); for (const x of ['mess', 'space', 'depth', 'persp']) if (x in D) s[x] = D[x]; Object.assign(s, p[5]); s.endless = true; F0(); stopAuto(); startAuto();
+  const p = PRESETS[LK()][k], a = A(), s = St(), D = DEF.stack[LK()]; stopDemo(); a.preset = k; a.edited = false; a.mode = p[2]; a.every = p[3] < .09 && S.mode === 'video' ? 1 / S.vid.fps : p[3]; Object.assign(Mo(), DEF.motion[LK()], p[4]); Mo().jump = p[4].jump ?? a.jump ?? 0; for (const x of ['mess', 'space', 'depth', 'persp']) if (x in D) s[x] = D[x]; Object.assign(s, p[5]); s.endless = true; F0(); stopAuto(); startAuto();
 }
 /* Upload while the examples are on show: they fly off the deck (or the wheel spins away) and out of the list,
    then the picker opens on an empty deck. The examples are kept, so they can come back. */
@@ -483,7 +503,7 @@ for (const [i, d] of [['tl', -1], ['tr', 1]]) $(i).onclick = () => { knowTabs();
 const knowTabs = () => { try { localStorage.setItem(KEY + '-tabs', '1'); } catch { } }; T.addEventListener('pointerdown', knowTabs);
 function nudgeTabs() { let k = false; try { k = localStorage.getItem(KEY + '-tabs'); } catch { } if (k || CALM || T.scrollWidth - T.clientWidth < 4) return; T.scrollTo({ left: 110, behavior: 'smooth' }); setTimeout(() => { if (T.scrollLeft > 60 && T.scrollLeft < 125) T.scrollTo({ left: 0, behavior: 'smooth' }); }, 750); }
 function render(keep) {
-  if (!R) return; hideTip(); const y = keep ? P.scrollTop : tab === render.t ? P.scrollTop : 0; if (render.t !== tab) { dirty = true; setTimeout(fit); } render.t = tab;
+  if (!R) return; hideTip(); const y = keep ? P.scrollTop : tab === render.t ? P.scrollTop : 0; if (render.t !== tab) { dirty = true; tune = null; setTimeout(fit); } render.t = tab;
   $('tabs').replaceChildren(...TABS.map(([k, n]) => { const b = el('button', { textContent: n(), onclick: () => { tab = tab === k && matchMedia('(max-width:820px) and (min-height:521px), (max-width:559px)').matches ? null : k; render(); b.isConnected || $('tabs').querySelector('[aria-expanded=true]')?.focus({ preventScroll: true }); } }); b.setAttribute('aria-expanded', tab === k); return b; }));
   P.classList.toggle('shut', !tab); document.body.classList.toggle('open', !!tab); document.body.classList.toggle('whole', !!tab && !CLOSE.has(tab)); const f = document.activeElement?.id; if (f === 'captxt' && tab === 'caption' && keep !== undefined) return; P.replaceChildren(); sid = 0; if (tab) { PANELS[tab](); P.scrollTop = y; }
   $('up').hidden = !demo[S.mode] || !items().length || !!clr; $('up').lastElementChild.textContent = S.mode === 'video' ? 'Upload your clip' : 'Upload your photos'; ends(); if (render.a !== tab) { render.a = tab; const b = T.querySelector('[aria-expanded=true]'); if (b && T.scrollWidth > T.clientWidth) { const l = b.offsetLeft - T.offsetLeft; if (l < T.scrollLeft + 50 || l + b.offsetWidth > T.scrollLeft + T.clientWidth - 60) T.scrollTo({ left: l - T.clientWidth / 2 + b.offsetWidth / 2, behavior: CALM ? 'auto' : 'smooth' }); } }

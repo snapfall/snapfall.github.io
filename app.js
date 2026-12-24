@@ -204,8 +204,10 @@ const inTitle = (x, y) => { const b = tbox, W = over.c.width, H = over.c.height;
 const over = { c: $('over') }; over.g = over.c.getContext('2d');
 function aria() { const n = items().length, o = over.c; o.setAttribute('aria-valuemax', n); o.setAttribute('aria-valuenow', n ? ((sim.idx % n) + n) % n + 1 : 0); $('empty').hidden = n > 0; }
 const RATIO = { '9:16': 16 / 9, '4:5': 1.25, '1:1': 1 };
+/* On a phone these sections zoom in on the print. All others show the whole frame, exactly as it will be exported */
+const CLOSE = new Set(['media', 'film', 'frame', 'caption']);
 function fit() {
-  if (!R || exporting) return; const v = $('view'), cs = getComputedStyle(v), w = v.clientWidth - parseFloat(cs.paddingLeft) * 2, h = v.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom), r = RATIO[S.out.ratio], peek = tab && tab !== 'text' && matchMedia('(max-width:820px) and (min-height:521px), (max-width:559px)').matches ? 1.42 : 1, W = Math.max(60, Math.floor(Math.min(w, h * peek / r))), H = Math.floor(W * r), st = $('stage').style; st.width = W + 'px'; st.height = H + 'px'; st.transform = peek > 1 && H > h ? `translateY(${Math.round(H * .05)}px)` : '';
+  if (!R || exporting) return; const v = $('view'), cs = getComputedStyle(v), w = v.clientWidth - parseFloat(cs.paddingLeft) * 2, h = v.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom), r = RATIO[S.out.ratio], peek = CLOSE.has(tab) && matchMedia('(max-width:820px) and (min-height:521px), (max-width:559px)').matches ? 1.42 : 1, W = Math.max(60, Math.floor(Math.min(w, h * peek / r))), H = Math.floor(W * r), st = $('stage').style; st.width = W + 'px'; st.height = H + 'px'; st.transform = peek > 1 && H > h ? `translateY(${Math.round(H * .05)}px)` : '';
   const d = Math.min(window.devicePixelRatio || 1, 1080 / W, TOUCH ? 2.5 : 2); R.size(Math.round(W * d), Math.round(H * d)); over.c.width = R.W; over.c.height = R.H; $('safe').hidden = !(S.out.safe && S.out.ratio === '9:16'); dirty = true;
 }
 
@@ -259,7 +261,7 @@ $('lgo').onclick = () => { $('love').close(); go(); }; $('lclose').onclick = () 
 const go = () => exportTake().catch(e => { console.error(e); endExport(); if (take?.auto) dropTake(); toast(e.user || 'The export stopped. Close other tabs and try again.', 7000); });
 let blobOut, urlOut; const endExport = () => { exporting = false; for (const i of ['panel', 'tabs', 'bar']) $(i).inert = false; busy(null); fit(); prev = null; };
 async function exportTake(o = {}) {
-  if (exporting) return; const own = take; if (!take) take = autoTake(); const wasAuto = !own; stopAuto(); exporting = true; for (const i of ['panel', 'tabs', 'bar']) $(i).inert = true; busy('Preparing…', 0); const M = await lib(), W = S.out.res, H = Math.round(W * RATIO[S.out.ratio] / 2) * 2, fps = S.out.fps, spf = 240 / fps, frames = o.frames || Math.ceil(take.steps / spf), evs = [];
+  if (exporting) return; const own = take; if (!take) take = autoTake(); const wasAuto = !own; stopAuto(); if (tab && getComputedStyle($('full')).display !== 'none') { tab = null; render(); fit(); } exporting = true; for (const i of ['panel', 'tabs', 'bar']) $(i).inert = true; busy('Preparing…', 0); const M = await lib(), W = S.out.res, H = Math.round(W * RATIO[S.out.ratio] / 2) * 2, fps = S.out.fps, spf = 240 / fps, frames = o.frames || Math.ceil(take.steps / spf), evs = [];
   const q = new M.Quality({ bitrate: Math.round(W * H * fps * .17) }), codec = await M.getFirstEncodableVideoCodec(['avc', 'hevc', 'vp9', 'av1'], { width: W, height: H, quality: q });
   if (!codec) throw Object.assign(Error('codec'), { user: 'This browser can’t make video files. Open the page in Safari 16.4+ or Chrome.' });
   const feed = (s, n, from, i) => { while (i.v < take.track.length && take.track[i.v][0] <= n) { const e = take.track[i.v++];[, s.f, s.p, s.fx, s.fy] = e; } stepSim(s, V.motion); }, V = view();
@@ -429,6 +431,7 @@ function usePreset(k) {
 /* While the examples are on show, the picture itself offers the upload. It opens the picker and the Photos section behind it */
 const upload = () => { stopAuto(); $(S.mode === 'video' ? 'vfile' : 'file').click(); if (tab !== 'media') { tab = 'media'; render(); } };
 $('up').onclick = upload;
+$('full').onclick = () => { tab = null; render(); };
 /* The section bar scrolls sideways on phones: arrows show there is more, and it nudges itself until someone has scrolled it */
 const T = $('tabs'), ends = () => { const m = T.scrollWidth - T.clientWidth; $('tl').hidden = m < 4 || T.scrollLeft < 6; $('tr').hidden = m < 4 || T.scrollLeft > m - 6; };
 T.addEventListener('scroll', ends, { passive: true }); new ResizeObserver(ends).observe(T);
@@ -438,7 +441,7 @@ function nudgeTabs() { let k = false; try { k = localStorage.getItem(KEY + '-tab
 function render(keep) {
   if (!R) return; hideTip(); const y = keep ? P.scrollTop : tab === render.t ? P.scrollTop : 0; if (render.t !== tab) { dirty = true; setTimeout(fit); } render.t = tab;
   $('tabs').replaceChildren(...TABS.map(([k, n]) => { const b = el('button', { textContent: n(), onclick: () => { tab = tab === k && matchMedia('(max-width:820px) and (min-height:521px), (max-width:559px)').matches ? null : k; render(); b.isConnected || $('tabs').querySelector('[aria-expanded=true]')?.focus({ preventScroll: true }); } }); b.setAttribute('aria-expanded', tab === k); return b; }));
-  P.classList.toggle('shut', !tab); document.body.classList.toggle('open', !!tab); const f = document.activeElement?.id; if (f === 'captxt' && tab === 'caption' && keep !== undefined) return; P.replaceChildren(); sid = 0; if (tab) { PANELS[tab](); P.scrollTop = y; }
+  P.classList.toggle('shut', !tab); document.body.classList.toggle('open', !!tab); document.body.classList.toggle('whole', !!tab && !CLOSE.has(tab)); const f = document.activeElement?.id; if (f === 'captxt' && tab === 'caption' && keep !== undefined) return; P.replaceChildren(); sid = 0; if (tab) { PANELS[tab](); P.scrollTop = y; }
   $('up').hidden = !demo[S.mode] || !items().length; $('up').lastElementChild.textContent = S.mode === 'video' ? 'Upload your clip' : 'Upload your photos'; ends(); if (render.a !== tab) { render.a = tab; const b = T.querySelector('[aria-expanded=true]'); if (b && T.scrollWidth > T.clientWidth) { const l = b.offsetLeft - T.offsetLeft; if (l < T.scrollLeft + 50 || l + b.offsetWidth > T.scrollLeft + T.clientWidth - 60) T.scrollTo({ left: l - T.clientWidth / 2 + b.offsetWidth / 2, behavior: CALM ? 'auto' : 'smooth' }); } }
   $('mPhotos').setAttribute('aria-pressed', LK() === 'photos'); $('mWheel').setAttribute('aria-pressed', LK() === 'wheel'); $('hint').textContent = LK() === 'wheel' ? 'Swipe left or right' : 'Drag up or down'; $('mVideo').setAttribute('aria-pressed', S.mode === 'video');
 }

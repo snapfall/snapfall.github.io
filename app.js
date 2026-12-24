@@ -180,6 +180,7 @@ let bgLum = 1, lastIdx = -1, panT;
 function loop(t) {
   requestAnimationFrame(loop); const dt = Math.min(.05, (t - last) / 1000 || 0); last = t; if (exporting || !R || !R.W) return;
   slow = slow * .93 + (dt > .024 ? 1 : 0) * .07; if (slow > .55 && N > 1) { N = N > 2 ? 2 : 1; slow = .2; }
+  { const L = items(); if (L.length && L.length <= (R.max || 30) - 2) for (let i = 0; i < L.length; i++) { const e = R.pool.get(L[i].id); if (!e || e.ver !== ver + '.' + L[i].ver) { face(i); break; } } }   // print ahead, one per frame, so nothing hitches in flight
   const mv = mode === 'replay' || recOn || isMoving(sim); if (!mv && !dirty) { acc = 0; return; }
   const a = prev || poseOf(sim); acc += dt; while (acc >= DT) { tick1(); acc -= DT; }
   if (sim.ev.length) { Sound.fire(sim.ev.splice(0).slice(-6), S.snd); }

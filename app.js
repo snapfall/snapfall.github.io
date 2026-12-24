@@ -460,7 +460,7 @@ const skip = () => { if (clr?.dir < 0) settle(); };                             
 function endIntro() { if (!clr) return; clearTimeout(clr.a); clr = null; prev = null; dirty = true; render(true); if (!CALM) startAuto(); }
 /* New prints arrive: the same show backwards. Everything is printed first, so nothing hitches */
 async function intro() {
-  const L = items(); if (CALM || L.length < 2) return; stopAuto(); const m = S.mode, k = Math.min(L.length, OUT.max); const c = clr = { dir: -1, ms: 1e9, hold: true }; for (let i = 0; i < k && clr === c; i++) { face(i); if (i % 2) { busy('Printing…', i / k); await new Promise(r => setTimeout(r)); } } if (clr !== c) return; busy(null); if (S.mode !== m || items() !== L) { clr = null; return; }
+  const L = items(); if (CALM || L.length < 2) return; stopAuto(); const m = S.mode, K = [...outSet(sim.idx, L.length, LK() === 'wheel')], k = K.length; const c = clr = { dir: -1, ms: 1e9, hold: true }; for (let i = 0; i < k && clr === c; i++) { face(K[i]); if (i % 2) { busy('Printing…', i / k); await new Promise(r => setTimeout(r)); } } if (clr !== c) return; busy(null); if (S.mode !== m || items() !== L) { clr = null; return; }
   const ms = LK() === 'wheel' ? 1250 : 1900; clr = { dir: -1, ms, a: setTimeout(endIntro, ms + 1600) }; $('up').hidden = true;
 }
 function upload() {
@@ -508,7 +508,7 @@ addEventListener('beforeunload', e => { if (!demo.photos || !demo.video) e.preve
 /* ---------- start ---------- */
 const DEMO = [['18 feb', .44, .42, 1.75], ['13 march', .5, .12, 1.3], ['18 april', .42, .16, 1.25], ['27 may', .3, .24, 1.18], ['11 july', .42, .47, 1.7], ['16 july', .2, .32, 1.05], ['27 august', .58, .2, 1.4], ['15 sept', .45, .14, 1.12], ['9 nov', .46, .38, 1.75], ['8 dec', .5, .3, 1.35]];
 (async () => {
-  try { R = new Renderer($('gl')); R.max = TOUCH ? 20 : 32; } catch (e) { console.error(e); return toast('This browser has no WebGL 2. Open the page in an up-to-date Safari or Chrome.', 60000); }
+  try { R = new Renderer($('gl')); R.max = TOUCH ? 32 : 40; } catch (e) { console.error(e); return toast('This browser has no WebGL 2. Open the page in an up-to-date Safari or Chrome.', 60000); }
   $('gl').addEventListener('webglcontextlost', e => { e.preventDefault(); toast('The graphics memory ran out. Reload the page and use fewer prints.', 60000); });
   busy('Loading the example deck…', 0); fit(); render(); requestAnimationFrame(loop); let done = 0;
   const got = await Promise.all(DEMO.map(async ([t, x, y, z], i) => { try { const b = await decode(await (await fetch(`demo/p${String(i + 1).padStart(2, '0')}.jpg`)).blob()), c = shrink(b, 900); busy('Loading the example deck…', ++done / DEMO.length); return mkItem(c, { th: thumb(c), text: t, crop: { x, y, z }, crop0: { x, y, z } }); } catch { return null; } }));

@@ -153,6 +153,8 @@ const hex = h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16) / 255);
 const hash = (k, s) => { const x = Math.sin(k * 127.1 + s * 311.7) * 43758.5453; return x - Math.floor(x); };
 
 const OUT = { open: 270, wave: 190, max: 14, len: 800, deck: 2600 };
+/* which prints take part in the show */
+const outSet = (idx, n, arc) => { const s = new Set(); if (arc) for (let i = 0; i <= 10; i++) for (const k of [idx + i, idx - i]) s.add(((k % n) + n) % n); else for (let k = 0; k < Math.min(n, OUT.max); k++) s.add(k); return s; };
 class Renderer {
   constructor(canvas) {
     const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
@@ -237,12 +239,16 @@ class Renderer {
     const j = job(), H = 1130, W = Math.round(H * j.fmt.w / j.fmt.h);
     if (e && e.W !== W) { gl.deleteTexture(e.t); this.pool.delete(id); e = null; }
     if (!e) {
-      if (this.pool.size >= (this.max || 30)) { let o = null; for (const [k, v] of this.pool) if (!o || v.t0 < o[1].t0) o = [k, v]; if (o[1].W === W) { e = o[1]; } else gl.deleteTexture(o[1].t); this.pool.delete(o[0]); }
+      let o = null; if (this.pool.size >= (this.max || 30)) for (const [k, v] of this.pool) if (v.t0 <= (this.mark ?? Infinity) && (!o || v.t0 < o[1].t0)) o = [k, v];     // prints of the frame being drawn are never recycled
+      if (o) { if (o[1].W === W) { e = o[1]; } else gl.deleteTexture(o[1].t); this.pool.delete(o[0]); }
       if (!e) { gl.activeTexture(gl.TEXTURE0); const t = this.tex(true); gl.texStorage2D(gl.TEXTURE_2D, 8, gl.RGBA8, W, H); if (this.aniso) gl.texParameterf(gl.TEXTURE_2D, this.aniso.TEXTURE_MAX_ANISOTROPY_EXT, 8); e = { t, W }; }
       this.pool.set(id, e);
     }
     e.ver = ver; e.t0 = this.tick; gl.bindFramebuffer(gl.FRAMEBUFFER, this.tmp); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, e.t, 0);
-    this.bakeTo(this.tmp, W, H, j); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, e.t); gl.generateMipmap(gl.TEXTURE_2D); return e.t;
+    this.bakeTo(this.tmp, W, H, j); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, e.t); gl.generateMipmap(gl.TEXTURE_2D);
+    // printed in the middle of a frame: go back to the frame, otherwise the rest of the scene is drawn onto this print
+    if (this.inScene) { this.late = (this.late || 0) + 1; gl.bindFramebuffer(gl.FRAMEBUFFER, this.ms); gl.viewport(0, 0, this.W, this.H); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); }
+    return e.t;
   }
   /* small preview of a print into a 2D canvas */
   preview(cv, j) {
@@ -352,17 +358,17 @@ class Renderer {
   draw(A, B, N, S, tex, n) {
     const gl = this.gl; if (!this.hdr) N = 1;
     // bake first, so the passes below never switch programs mid-frame
-    let lo = B.idx; for (const P of [A, B]) for (const k of P.cards.keys()) lo = Math.min(lo, k);
-    if (n && B.out != null) for (let k = 0; k < Math.min(n, OUT.max); k++) tex(k);
+    this.mark = this.tick; let lo = B.idx; for (const P of [A, B]) for (const k of P.cards.keys()) lo = Math.min(lo, k);
+    if (n && B.out != null) for (const k of outSet(B.idx, n, S.motion.arc)) tex(k);
     else if (n && S.motion.arc) for (let i = 0; i <= Math.min(REACH, S.stack.depth + 1); i++) for (const k of [B.idx - i, B.idx + i]) tex(((k % n) + n) % n);
     else if (n) for (let k = lo; k <= Math.ceil(Math.max(A.q, B.q) + S.stack.depth); k++) tex(((k % n) + n) % n);
     const full = (pr, t, fb, K) => { gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.viewport(0, 0, this.W, this.H); gl.disable(gl.CULL_FACE); gl.useProgram(pr.p); gl.bindVertexArray(this.empty); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(pr.u.uT, 0); if (K) gl.uniform1f(pr.u.uK, K); gl.drawArrays(gl.TRIANGLES, 0, 3); };
     for (let i = 0; i < N; i++) {
-      this.scene(N > 1 ? mixPose(A, B, (i + .5) / N) : B, S, tex, n);
+      this.inScene = true; try { this.scene(N > 1 ? mixPose(A, B, (i + .5) / N) : B, S, tex, n); } finally { this.inScene = false; }
       gl.bindFramebuffer(gl.READ_FRAMEBUFFER, this.ms); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, this.rt[0].f); gl.blitFramebuffer(0, 0, this.W, this.H, 0, 0, this.W, this.H, gl.COLOR_BUFFER_BIT, gl.NEAREST);
       if (N > 1) { if (!i) { gl.bindFramebuffer(gl.FRAMEBUFFER, this.rt[1].f); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); } gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); full(this.pr.acc, this.rt[0].t, this.rt[1].f, 1 / N); }
     }
-    gl.disable(gl.BLEND); full(this.pr.out, N > 1 ? this.rt[1].t : this.rt[0].t, null);
+    gl.disable(gl.BLEND); full(this.pr.out, N > 1 ? this.rt[1].t : this.rt[0].t, null); this.mark = undefined;
   }
 }
 const BGTYPES = ['solid', 'linear', 'radial', 'dots', 'grid', 'checker', 'gingham', 'stripes', 'paper', 'image'];

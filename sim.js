@@ -96,7 +96,7 @@ function mixPose(a, b, t) {
   const l = (x, y) => x + (y - x) * t, cards = new Map();
   for (const [k, c] of b.cards) { const o = a.cards.get(k); cards.set(k, o ? [l(o[0], c[0]), l(o[1], c[1])] : [c[0], c[1]]); }
   for (const [k, c] of a.cards) if (!b.cards.has(k)) cards.set(k, k < b.idx ? [l(c[0], 1), c[1]] : [l(c[0], 0), 0]);
-  return { ...b, q: l(a.q, b.q), h: l(a.h, b.h), pop: l(a.pop, b.pop), sw: l(a.sw, b.sw), cards, arc: new Map([...b.arc].map(([k, c]) => { const o = a.arc.get(k); return [k, o ? c.map((v, i) => l(o[i], v)) : c]; })) };
+  return { ...b, out: a.out != null && b.out != null ? l(a.out, b.out) : b.out, q: l(a.q, b.q), h: l(a.h, b.h), pop: l(a.pop, b.pop), sw: l(a.sw, b.sw), cards, arc: new Map([...b.arc].map(([k, c]) => { const o = a.arc.get(k); return [k, o ? c.map((v, i) => l(o[i], v)) : c]; })) };
 }
 
 /* Auto play. ph is time measured in prints (seconds / "every"), the result is a dial position.

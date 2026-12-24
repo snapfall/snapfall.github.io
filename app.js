@@ -84,8 +84,8 @@ const merge = (d, s) => { const o = Array.isArray(d) ? [...d] : { ...d }; for (c
 const fresh = () => structuredClone(DEF);               // always a copy: editing settings must never touch the defaults
 const KEY = 'snapfall-1'; let S; try { S = merge(fresh(), JSON.parse(localStorage.getItem(KEY))); } catch { S = fresh(); }
 /* settings group: the two photo layouts and video each keep their own stack, motion and auto play */
-const LK = () => S.mode === 'video' ? 'video' : S.layout === 'wheel' ? 'wheel' : 'photos', Ti = () => S.title[S.mode], St = () => S.stack[LK()], Mo = () => S.motion[LK()], view = () => ({ ...S, stack: clr ? clearing(St()) : St(), motion: Mo() });
-let clr = null;                                          // set while the example prints fly away
+const LK = () => S.mode === 'video' ? 'video' : S.layout === 'wheel' ? 'wheel' : 'photos', Ti = () => S.title[S.mode], St = () => S.stack[LK()], Mo = () => S.motion[LK()], view = () => ({ ...S, stack: St(), motion: Mo() });
+let clr = null;                                          // set while the whole deck leaves or arrives
 if (!FILMS[S.film.id]) S.film = { ...DEF.film }; if (!FORMATS[S.frame.fmt]) S.frame = { ...DEF.frame }; if (S.bg.type === 'image') S.bg = fresh().bg; S.mode = 'photos';
 let saveT; const save = () => { clearTimeout(saveT); saveT = setTimeout(() => { if (demoRun) return save(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { } }, 400); };
 
@@ -109,16 +109,16 @@ function shrink(src, short, w = src.width, h = src.height) {
 const thumb = b => { const k = 120 / b.width, c = el('canvas', { width: 120, height: Math.round(b.height * k) }); c.getContext('2d').drawImage(b, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', .7); };
 async function addPhotos(files) {
   files = [...files].filter(f => /image|^$/.test(f.type) || /\.hei[cf]$/i.test(f.name)); if (!files.length) return;
-  endClear(); const room = demo.photos ? MAXPHOTOS : MAXPHOTOS - deck.photos.length; if (files.length > room) toast(room ? `The deck holds ${MAXPHOTOS} photos. Added the first ${room}.` : `The deck is full: ${MAXPHOTOS} photos. Remove some first.`); files = files.slice(0, room);
+  settle(); const room = demo.photos ? MAXPHOTOS : MAXPHOTOS - deck.photos.length; if (files.length > room) toast(room ? `The deck holds ${MAXPHOTOS} photos. Added the first ${room}.` : `The deck is full: ${MAXPHOTOS} photos. Remove some first.`); files = files.slice(0, room);
   const got = []; let bad = 0; stopAuto();
   for (let i = 0; i < files.length; i++) { busy(`Loading ${i + 1} of ${files.length}…`, i / files.length); try { const b = shrink(await decode(files[i]), TOUCH ? 900 : 1080); got.push(mkItem(b, { th: thumb(b) })); } catch { bad++; } }
   busy(null); if (bad) toast(`${bad} file${bad > 1 ? 's' : ''} couldn’t be opened. Try JPG or PNG.`);
   if (!got.length) return; if (demo.photos) { ex.photos = deck.photos; deck.photos = got; demo.photos = false; } else deck.photos.push(...got);
-  resetDeck(); render(); if (!CALM) startAuto();
+  resetDeck(); render(); await intro();
 }
 let vfile = null, vdur = 0, cutting = 0;
 async function cutVideo(file) {
-  endClear(); const job = ++cutting; if (file) vfile = file; if (!vfile) return; stopAuto(); busy('Cutting the clip into prints…', 0);
+  settle(); const job = ++cutting; if (file) vfile = file; if (!vfile) return; stopAuto(); busy('Cutting the clip into prints…', 0);
   try {
     let out = []; const short = TOUCH ? 540 : 720;
     const plan = d => { vdur = d; const v = S.vid; v.len = Math.min(v.len, 10, d); v.start = Math.max(0, Math.min(v.start, d - v.len)); const n = Math.max(2, Math.min(MAXPRINTS, Math.round(v.len * v.fps))); return Array.from({ length: n }, (_, i) => v.start + i * v.len / n + .0005); };
@@ -136,7 +136,7 @@ async function cutVideo(file) {
       const ts = plan(v.duration); for (const t of ts) { if (job !== cutting) return; await new Promise(r => { const to = setTimeout(r, 1500); v.onseeked = () => { clearTimeout(to); r(); }; v.currentTime = t; }); push(shrink(v, short, v.videoWidth, v.videoHeight)); busy(`Print ${out.length} of ${ts.length}…`, out.length / ts.length); }
       URL.revokeObjectURL(v.src);
     }
-    if (job !== cutting) return; deck.video = out; busy(null); resetDeck(); render(); if (!CALM && S.mode === 'video') startAuto();
+    if (job !== cutting) return; deck.video = out; busy(null); resetDeck(); render(); if (!CALM && S.mode === 'video') demo.video ? startAuto() : await intro();
   } catch { if (job === cutting) { busy(null); toast('This clip couldn’t be read. Try an MP4 or MOV straight from your phone.'); } }
 }
 let libP; const lib = () => libP ||= import('./vendor/mediabunny.js');
@@ -161,16 +161,15 @@ const face = i => { const it = items()[i]; return R.face(it.id, ver + '.' + it.v
 /* ---------- playback ---------- */
 let R, sim = mkSim(), acc = 0, last = 0, dirty = true, prev, mode = 'live', recOn = null, take = null, rp = 0, autoOn = false, ph = 0, abase = 0, N = 4, slow = 0, exporting = false;
 const motion = Mo, touch = f => { if ($('toast').querySelector('button')) $('toast').classList.remove('on'); if (f) ver++; dirty = true; save(); };
-function resetDeck() { sim = mkSim(); prev = null; dirty = true; dropTake(); aria(); }
+function resetDeck() { if (autoOn && items().length < 2) stopAuto(); sim = mkSim(); prev = null; dirty = true; dropTake(); aria(); }
 function dropTake() { take = null; if (mode === 'replay') { mode = 'live'; sim.p = false; } label(); }
 const A = () => S.auto[LK()];
-function startAuto() { const n = items().length; if (n < 2) return; stopDemo(); if (mode === 'replay') { dropTake(); sim.f = sim.idx; } mode = 'live'; autoOn = true; ph = 0; abase = Math.floor(sim.idx / n) * n; if (A().mode === 'loop') ph = sim.idx - abase; $('auto').setAttribute('aria-pressed', true); label(); }
+function startAuto() { const n = items().length; if (n < 2 || clr) return; stopDemo(); if (mode === 'replay') { dropTake(); sim.f = sim.idx; } mode = 'live'; autoOn = true; ph = 0; abase = Math.floor(sim.idx / n) * n; if (A().mode === 'loop') ph = sim.idx - abase; $('auto').setAttribute('aria-pressed', true); label(); }
 function stopAuto() { autoOn = false; sim.p = ptr != null; $('auto').setAttribute('aria-pressed', false); sim.f = sim.idx; label(); }
 let ptr = null, grab = null;
 function tick1() {
   const n = items().length;
-  if (clr) { const k = Math.min(1, (performance.now() - clr.t0) / 620); sim.f = LK() === 'wheel' ? clr.f + 7 * k * k : n * k; sim.p = true; sim.fx = -1; }
-  else if (mode === 'replay') {
+  if (mode === 'replay') {
     if (rp === 0) { sim = cloneSim(take.init); prev = null; take.i = 0; }
     while (take.i < take.track.length && take.track[take.i][0] <= rp) { const e = take.track[take.i++];[, sim.f, sim.p, sim.fx, sim.fy] = e; }
     if (++rp > take.steps + 150) rp = 0;
@@ -187,6 +186,7 @@ function loop(t) {
   slow = slow * .93 + (dt > .024 ? 1 : 0) * .07; if (slow > .55 && N > 1) { N = N > 2 ? 2 : 1; slow = .2; }
   { const L = items(); if (L.length && L.length <= (R.max || 30) - 2) for (let i = 0; i < L.length; i++) { const e = R.pool.get(L[i].id); if (!e || e.ver !== ver + '.' + L[i].ver) { face(i); break; } } }   // print ahead, one per frame, so nothing hitches in flight
   const mv = clr || mode === 'replay' || recOn || isMoving(sim); if (!mv && !dirty) { acc = 0; return; }
+  if (clr) { acc = 0; dirty = false; return showStep(t); }
   const a = prev || poseOf(sim); acc += dt; while (acc >= DT) { tick1(); acc -= DT; }
   if (sim.ev.length) { Sound.fire(sim.ev.splice(0).slice(-6), S.snd); }
   const b = poseOf(sim); prev = b; const n = items().length, ink = inkOf(); syncTitle(R.W, R.H, ink); R.draw(a, b, (sim.cards.size || sim.am > .3) && !dirty ? N : 1, view(), face, n); dirty = false;
@@ -235,9 +235,9 @@ addEventListener('keydown', e => { if (e.target.closest('input,textarea,button,d
 
 /* ---------- record & export ---------- */
 function label() { const r = $('rec'); r.classList.toggle('on', !!recOn); if (!recOn) r.lastElementChild.textContent = take ? 'Record again' : 'Record'; $('exp').disabled = !!recOn || items().length < 2; }
-$('auto').onclick = () => { Sound.unlock(); $('hint').classList.add('off'); if (autoOn) stopAuto(); else { startAuto(); if (tab !== 'auto') { tab = 'auto'; render(); fit(); } } };
+$('auto').onclick = () => { skip(); if (clr) return; Sound.unlock(); $('hint').classList.add('off'); if (autoOn) stopAuto(); else { startAuto(); if (tab !== 'auto') { tab = 'auto'; render(); fit(); } } };
 $('rec').onclick = () => {
-  Sound.unlock(); stopDemo(); if (exporting) return; if (recOn) return stopRec(); if (items().length < 2) return toast('Add at least 2 photos first.');
+  skip(); Sound.unlock(); stopDemo(); if (exporting || clr) return; if (recOn) return stopRec(); if (items().length < 2) return toast('Add at least 2 photos first.');
   const wasAuto = autoOn; $('hint').classList.add('off'); mode = 'live'; const i = sim.idx, n = items().length; take = null; sim = mkSim(); if (!wasAuto) { const k = ((i % n) + n) % n; sim.idx = sim.f = sim.q = sim.h = k; } prev = null; autoOn = false; if (wasAuto) startAuto();
   recOn = { init: cloneSim(sim), track: [], steps: 0 }; label();
 };
@@ -256,7 +256,7 @@ function autoTake() {
 }
 const autoSecs = () => { const n = items().length, C = cycleOf(A().mode, n), T = C.len * A().every; return C.shot ? T + 1.5 : T * Math.max(1, Math.min(Math.ceil(5 / T), Math.floor(58 / T) || 1)); };
 let liked = false, asked = false; try { liked = localStorage.getItem(KEY + '-liked') === '1'; } catch { }
-$('exp').onclick = () => { stopDemo(); if (exporting || recOn || items().length < 2) return; Sound.unlock(); if (liked || asked) return go(); asked = true; $('follow').classList.remove('on'); $('ltext').textContent = 'This tool is free. If you like it, a follow would make my day.'; $('love').showModal(); };
+$('exp').onclick = () => { skip(); stopDemo(); if (exporting || clr || recOn || items().length < 2) return; Sound.unlock(); if (liked || asked) return go(); asked = true; $('follow').classList.remove('on'); $('ltext').textContent = 'This tool is free. If you like it, a follow would make my day.'; $('love').showModal(); };
 const pop = () => { const f = $('follow'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); Sound.fire([{ n: 1, type: 'tick', r: 0 }, { n: 2, type: 'land', r: 0 }], S.snd); };
 $('follow').onclick = () => { liked = true; try { localStorage.setItem(KEY + '-liked', '1'); } catch { } pop(); $('ltext').textContent = 'Thank you! Your video is waiting for you here.'; const back = () => { if (document.visibilityState === 'visible') { document.removeEventListener('visibilitychange', back); if ($('love').open) setTimeout(pop, 250); } }; document.addEventListener('visibilitychange', back); };
 $('lgo').onclick = () => { $('love').close(); go(); }; $('lclose').onclick = () => $('love').close();
@@ -438,19 +438,35 @@ function usePreset(k) {
 /* Upload while the examples are on show: they fly off the deck (or the wheel spins away) and out of the list,
    then the picker opens on an empty deck. The examples are kept, so they can come back. */
 const ex = { photos: null, video: null }, pickFile = () => $(S.mode === 'video' ? 'vfile' : 'file').click();
-function clearing(s) { const k = Math.max(0, Math.min(1, (performance.now() - clr.t0 - 120) / 720)), d = k * k * 260; return LK() === 'wheel' ? { ...s, py: s.py + d, lift: s.lift + d * .95, roll: s.roll - 26 * k * k } : { ...s, endless: false }; }
-function endClear() { if (!clr) return; clearTimeout(clr.a); const m = clr.m; clr = null; deck[m] = []; demo[m] = false; if (m === 'video') { cutting++; vfile = null; } resetDeck(); render(); }
-function upload() {
-  if (clr || recOn || exporting) return; Sound.unlock(); stopDemo(); stopAuto(); $('hint').classList.add('off'); const L = items(); if (tab !== 'media') { tab = 'media'; render(); }
-  if (!demo[S.mode] || !L.length) return pickFile();
-  dropTake(); mode = 'live'; const at = ((sim.idx % L.length) + L.length) % L.length;
-  ex[S.mode] = [...L]; if (CALM) { clr = { m: S.mode }; endClear(); return pickFile(); }
-  if (LK() !== 'wheel') { L.push(...L.splice(0, at)); L.length = Math.min(L.length, 14); sim = mkSim(); prev = null; }
-  [...P.querySelectorAll('.th')].forEach((b, i) => { b.style.transitionDelay = i * 32 + 'ms'; b.classList.add('out'); });
-  clr = { m: S.mode, t0: performance.now(), f: sim.idx, a: setTimeout(endClear, 1250) };
-  setTimeout(pickFile, 640);                             // still inside the browser's user-gesture window. If it is refused, the empty deck asks again
+/* One frame of the show. Runs on the clock, so a slow phone skips frames instead of falling behind */
+function showStep(t) {
+  const c = clr, n = items().length, ink = inkOf(); c.t0 ??= t; const e = Math.min(1, (t - c.t0) / c.ms), at = (c.dir > 0 ? e : 1 - e) * OUT.len, p = poseOf(sim), was = c.at ?? at; c.at = at;
+  if (S.snd.on) { const ev = [], hit = (x, type, r) => { if (c.dir > 0 ? was < x && at >= x : was > x && at <= x) ev.push({ n: Math.round(x), type, r }); }; for (let i = 0; i < 9; i++) hit(20 + i * 26, 'tick', 2); for (let i = 0; i < 6; i++) hit(OUT.open + 30 + i * 38, c.dir > 0 ? 'out' : 'in', 9); if (c.dir < 0) hit(8, 'land', 1); Sound.fire(ev, S.snd); }
+  syncTitle(R.W, R.H, ink); R.draw({ ...p, out: was }, { ...p, out: at }, N, view(), face, n); over.g.clearRect(0, 0, over.c.width, over.c.height); layText(over.g, over.c.width, over.c.height, ink, true); if (c.dir < 0) { over.g.globalAlpha = 1 - at / OUT.len; drawDial(over.g, over.c.width, over.c.height, p, S, n, ink); over.g.globalAlpha = 1; }
+  if (e >= 1) c.dir > 0 ? endClear() : endIntro();
 }
-function examples() { const m = S.mode; if (!ex[m]?.length) return; deck[m] = ex[m]; demo[m] = true; if (m === 'video') { S.vid = fresh().vid; loadDemoClip().then(f => vfile = f).catch(() => { }); } resetDeck(); render(); if (!CALM) startAuto(); }
+function endClear() {
+  if (!clr) return; if (clr.dir < 0) return endIntro(); const pick = clr.pick; clearTimeout(clr.a); clr = null; deck[S.mode] = []; demo[S.mode] = false; if (S.mode === 'video') { cutting++; vfile = null; } tab = 'media'; resetDeck(); render(); if (pick) setTimeout(pickFile, 30);
+}
+const settle = () => { if (clr) { if (clr.hold) busy(null); clr.pick = false; endClear(); } };          // files arrived in the middle of a show: finish it now, without the picker
+const skip = () => { if (clr?.dir < 0) settle(); };                                  // a tap while prints arrive: land them and go on
+function endIntro() { if (!clr) return; clearTimeout(clr.a); clr = null; prev = null; dirty = true; render(true); if (!CALM) startAuto(); }
+/* New prints arrive: the same show backwards. Everything is printed first, so nothing hitches */
+async function intro() {
+  const L = items(); if (CALM || L.length < 2) return; stopAuto(); const m = S.mode, k = Math.min(L.length, OUT.max); const c = clr = { dir: -1, ms: 1e9, hold: true }; for (let i = 0; i < k && clr === c; i++) { face(i); if (i % 2) { busy('Printing…', i / k); await new Promise(r => setTimeout(r)); } } if (clr !== c) return; busy(null); if (S.mode !== m || items() !== L) { clr = null; return; }
+  clr = { dir: -1, ms: 980, a: setTimeout(endIntro, 2600) }; $('up').hidden = true;
+}
+function upload() {
+  skip();
+  if (clr || recOn || exporting) return; Sound.unlock(); stopDemo(); stopAuto(); $('hint').classList.add('off'); const L = items();
+  if (!demo[S.mode] || !L.length) { if (tab !== 'media') { tab = 'media'; render(); } return pickFile(); }
+  dropTake(); mode = 'live'; const at = ((sim.idx % L.length) + L.length) % L.length; ex[S.mode] = [...L]; clr = { dir: 1, ms: OUT.len, pick: true };
+  if (CALM) return endClear();
+  // the page itself stays still until the show is over: no resize, no redraw of the panel
+  if (LK() !== 'wheel') { L.push(...L.splice(0, at)); L.length = Math.min(L.length, OUT.max); } sim = mkSim(); if (LK() === 'wheel') sim.idx = sim.f = sim.q = sim.h = at; for (let i = 0; i < 4; i++) stepSim(sim, Mo()); prev = null; $('up').hidden = true;
+  [...P.querySelectorAll('.th')].forEach((b, i) => { b.style.transitionDelay = 120 + i * 26 + 'ms'; b.classList.add('out'); }); clr.a = setTimeout(endClear, 1500);
+}
+function examples() { const m = S.mode; if (!ex[m]?.length || clr) return; deck[m] = [...ex[m]]; demo[m] = true; if (m === 'video') { S.vid = fresh().vid; loadDemoClip().then(f => vfile = f).catch(() => { }); } resetDeck(); render(); intro(); }
 $('up').onclick = upload;
 $('full').onclick = () => { tab = null; render(); };
 /* The section bar scrolls sideways on phones: arrows show there is more, and it nudges itself until someone has scrolled it */
@@ -470,14 +486,15 @@ const pick = (i, f) => $(i).onchange = e => { const l = [...e.target.files]; e.t
 pick('file', addPhotos); pick('vfile', l => { demo.video = false; S.vid.start = 0; S.vid.len = 3; S.vid.crop = { x: .5, y: .36, z: 1 }; cutVideo(l[0]); });
 pick('bfile', async l => { try { const c = shrink(await decode(l[0]), 1440), t = shrink(c, 8), d = t.getContext('2d').getImageData(0, 0, t.width, t.height).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += .3 * d[i] + .59 * d[i + 1] + .11 * d[i + 2]; bgLum = s / (d.length / 4) / 255; R.setImage(c); S.bg.type = 'image'; F0(); render(true); } catch { toast('This image couldn’t be opened. Try JPG or PNG.'); } });
 $('empty').onclick = upload;
-async function setMode(m) { if (S.mode === m || recOn || exporting) return; stopAuto(); S.mode = m; scope = 'all'; ver++; resetDeck(); render(); save(); if (m === 'photos' && !CALM) startAuto(); if (m === 'video' && deck.video.length && !CALM) startAuto(); if (m === 'video' && !deck.video.length && demo.video) { try { await cutVideo(await loadDemoClip()); } catch { busy(null); toast('The example clip didn’t load. Upload your own.'); } } }
+async function setMode(m) { skip(); if (S.mode === m || recOn || exporting || clr) return; stopAuto(); S.mode = m; scope = 'all'; ver++; resetDeck(); render(); save(); if (m === 'photos' && !CALM) startAuto(); if (m === 'video' && deck.video.length && !CALM) startAuto(); if (m === 'video' && !deck.video.length && demo.video) { try { await cutVideo(await loadDemoClip()); } catch { busy(null); toast('The example clip didn’t load. Upload your own.'); } } }
 /* Deck and Wheel are two layouts of the same photos: the print in front stays the same */
 async function setLayout(l) {
-  if (recOn || exporting || (S.mode === 'photos' && S.layout === l)) return; stopDemo(); const was = S.mode === 'photos' ? ((sim.idx % items().length) + items().length) % items().length || 0 : 0; S.layout = l; if (S.mode !== 'photos') await setMode('photos'); else { stopAuto(); resetDeck(); sim.idx = sim.f = sim.q = sim.h = was; render(); if (!CALM) startAuto(); } save();
+  skip();
+  if (recOn || exporting || clr || (S.mode === 'photos' && S.layout === l)) return; stopDemo(); const was = S.mode === 'photos' ? ((sim.idx % items().length) + items().length) % items().length || 0 : 0; S.layout = l; if (S.mode !== 'photos') await setMode('photos'); else { stopAuto(); resetDeck(); sim.idx = sim.f = sim.q = sim.h = was; render(); if (!CALM) startAuto(); } save();
 }
 $('mPhotos').onclick = () => setLayout('deck'); $('mWheel').onclick = () => setLayout('wheel'); $('mVideo').onclick = () => setMode('video');
 addEventListener('dragover', e => { e.preventDefault(); document.querySelector('.drop')?.classList.add('hot'); }); addEventListener('dragleave', () => document.querySelector('.drop')?.classList.remove('hot'));
-addEventListener('drop', async e => { e.preventDefault(); document.querySelector('.drop')?.classList.remove('hot'); const f = [...e.dataTransfer.files], v = f.find(x => /^video/.test(x.type) || /\.(mov|mp4)$/i.test(x.name)); if (v) { demo.video = false; if (S.mode !== 'video') { S.mode = 'video'; ver++; } S.vid.start = 0; S.vid.len = 3; cutVideo(v); } else if (f.length) { if (S.mode !== 'photos') { S.mode = 'photos'; ver++; } addPhotos(f); } });
+addEventListener('drop', async e => { e.preventDefault(); document.querySelector('.drop')?.classList.remove('hot'); if (recOn || exporting) return; settle(); const f = [...e.dataTransfer.files], v = f.find(x => /^video/.test(x.type) || /\.(mov|mp4)$/i.test(x.name)); if (v) { demo.video = false; if (S.mode !== 'video') { S.mode = 'video'; ver++; } S.vid.start = 0; S.vid.len = 3; cutVideo(v); } else if (f.length) { if (S.mode !== 'photos') { S.mode = 'photos'; ver++; } addPhotos(f); } });
 if (/Instagram|FBAN|FBAV|musical_ly|TikTok/i.test(navigator.userAgent)) { $('inapp').hidden = false; $('copyLink').onclick = async e => { const b = e.target; try { await navigator.clipboard.writeText(location.href); b.textContent = 'Copied'; } catch { b.textContent = 'Tap ⋯ and choose “Open in browser”'; } }; }
 addEventListener('beforeunload', e => { if (!demo.photos || !demo.video) e.preventDefault(); });
 

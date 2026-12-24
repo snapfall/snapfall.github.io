@@ -152,6 +152,7 @@ precision highp float; uniform sampler2D uT; out vec4 o; void main(){ o=vec4(tex
 const hex = h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16) / 255);
 const hash = (k, s) => { const x = Math.sin(k * 127.1 + s * 311.7) * 43758.5453; return x - Math.floor(x); };
 
+const OUT = { open: 270, wave: 190, max: 14, len: 800 };
 class Renderer {
   constructor(canvas) {
     const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
@@ -285,6 +286,23 @@ class Renderer {
     const far = Math.abs(d), a = E > .05 ? 1 : (1 - Math.max(0, Math.min(1, far - (st.depth - 1)))) * (1 - Math.max(0, Math.min(1, (Math.abs(th) - 2.5) / .4)));
     return { x, y, z, m, bend: mo.flex / 100 * Math.max(-1.4, Math.min(1.4, v * .07)), a, cw, ch, r, th: st.thick / 100 * .02 * cw / .6, d, id, dir: 1, bd: [0, 1], e: E, gap: E > .05 ? Math.max(.03, z - zs) : .03 };
   }
+  /* The whole deck leaves (or, played backwards, arrives). t in ms, OUT.len long. A pure function of time, so it is always smooth and always ends.
+     Deck: opens like an accordion across the frame, then whips off print by print.
+     Wheel: every print turns to the viewer like a peacock tail, then the fan bursts outwards. */
+  placeOut(k, P, S, n, t) {
+    const back = x => { x = Math.max(0, Math.min(1, x)) - 1; return 1 + 2.2 * x * x * x + 1.2 * x * x; }, st = S.stack, a = back(Math.pow(Math.max(0, t) / OUT.open, 1.35)), mix = (x, y) => x + (y - x) * a;
+    if (S.motion.arc) {
+      const c = this.placeArc(k, P, S, n), i = k - P.idx, rank = i > 0 ? i * 2 - 1 : -i * 2, q = Math.max(0, Math.min(1, (t - rank * 17) / (OUT.len - 340))); if (!q) return c; if (q >= 1) { c.a = 0; return c; }
+      // the path is drawn on the screen (x, y, apparent size) and then put into space, so the curve looks right from the camera
+      const D = this.D, v = q * q * (1.9 - .9 * q), h = Math.min(1, q * 2.6), g = h * h * (3 - 2 * h), s0 = D / (D - c.z), size = Math.exp(Math.log(Math.max(.5, s0)) * (1 - v) + Math.log(.05) * v), ph = v * Math.PI * 2.15, H = this.H / this.W;
+      const X = st.px / 200 + .39 * Math.sin(ph) * (1 - v * .6), Y = -.12 + (H * .36 + .12) * Math.pow(v, .82) + .07 * Math.sin(ph * 2), xs = (c.x * s0) * (1 - g) + X * g, ys = (c.y * s0) * (1 - g) + Y * g, z = D - D / size;
+      const yaw = -Math.cos(ph) * .85 * g, roll = -Math.cos(ph) * .42 * g * (1 - v * .5), w = 1 - g, a0 = Math.atan2(-c.m[2], Math.hypot(c.m[0], c.m[1])) * w + yaw, b0 = Math.atan2(c.m[1], c.m[0]) * w + roll, [sy, cy, sz, cz] = [Math.sin(a0), Math.cos(a0), Math.sin(b0), Math.cos(b0)];
+      c.x = xs / size; c.y = ys / size; c.z = z; c.m = [cz * cy, sz * cy, -sy, -sz, cz, 0, cz * sy, sz * sy, cy]; c.bend = .16 * Math.sin(ph) * g; c.a = Math.min(1, (1 - q) * 7); c.gap = .05; c.fly = 1; return c;
+    }
+    const m = Math.min(n, OUT.max), q = Math.max(0, Math.min(1, (t - OUT.open - k * OUT.wave / Math.max(1, m - 1)) / 330)), u = Math.pow(q, 1.75), sp = st.space / 100 * .3, stretch = mix(1, 1.26), half = (Math.min(m, 10) - 1) / 2 * a * .6, A = st.angle * Math.PI / 180, d = st.dir === 'left' ? -1 : 1;
+    const c = this.place(k, { q: 0, idx: -99, sw: 0, cards: new Map([[k, [u, 4.6 * Math.pow(q, .75)]]]) }, { ...S, motion: { ...S.motion, tumble: Math.max(30, S.motion.tumble || 0) }, stack: { ...st, space: st.space * stretch, depth: mix(st.depth, m + 1), px: st.px + d * Math.cos(A) * sp * stretch * half * 200, py: st.py + Math.sin(A) * sp * stretch * half * 200 } }, n);
+    if (q >= 1) c.a = 0; return c;
+  }
   scene(P, S, tex, n) {
     const gl = this.gl, H = this.H / this.W, B = S.bg, st = S.stack; let { p, u } = this.pr.bg;
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.ms); gl.viewport(0, 0, this.W, this.H); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE); gl.activeTexture(gl.TEXTURE0);
@@ -297,7 +315,10 @@ class Renderer {
     let lo = P.idx; for (const k of P.cards.keys()) lo = Math.min(lo, k);
     const hi = Math.ceil(P.q + st.depth), frame = hex(S.frame.color);
     const list = [];
-    if (S.motion.arc) {                                   // outside in, then whatever is out of its slot
+    if (P.out != null) {
+      if (S.motion.arc) { const g = []; for (let i = -10; i <= 10; i++) { const k = P.idx + i; g.push([k, 'arc', this.placeOut(k, P, S, n, P.out)]); } list.push(...g.filter(x => !x[2].fly).sort((p, q) => Math.abs(q[0] - P.idx) - Math.abs(p[0] - P.idx)), ...g.filter(x => x[2].fly).sort((p, q) => p[2].z - q[2].z)); }
+      else for (let k = Math.min(n, OUT.max) - 1; k >= 0; k--) { const c = this.placeOut(k, P, S, n, P.out); c.gap = Math.max(.03, c.z + .05); list.push([k, 'out', c]); }
+    } else if (S.motion.arc) {                            // outside in, then whatever is out of its slot
       const g = []; for (let k = P.idx - Math.min(REACH, st.depth + 1); k <= P.idx + Math.min(REACH, st.depth + 1); k++) g.push([k, 'arc', this.placeArc(k, P, S, n)]);
       list.push(...g.filter(x => x[2].e <= .12).sort((p, q) => Math.abs(q[2].d) - Math.abs(p[2].d)), ...g.filter(x => x[2].e > .12).sort((p, q) => p[2].e - q[2].e));
     } else if (S.motion.steady) {
@@ -326,7 +347,8 @@ class Renderer {
     const gl = this.gl; if (!this.hdr) N = 1;
     // bake first, so the passes below never switch programs mid-frame
     let lo = B.idx; for (const P of [A, B]) for (const k of P.cards.keys()) lo = Math.min(lo, k);
-    if (n && S.motion.arc) for (let i = 0; i <= Math.min(REACH, S.stack.depth + 1); i++) for (const k of [B.idx - i, B.idx + i]) tex(((k % n) + n) % n);
+    if (n && B.out != null) for (let k = 0; k < Math.min(n, OUT.max); k++) tex(k);
+    else if (n && S.motion.arc) for (let i = 0; i <= Math.min(REACH, S.stack.depth + 1); i++) for (const k of [B.idx - i, B.idx + i]) tex(((k % n) + n) % n);
     else if (n) for (let k = lo; k <= Math.ceil(Math.max(A.q, B.q) + S.stack.depth); k++) tex(((k % n) + n) % n);
     const full = (pr, t, fb, K) => { gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.viewport(0, 0, this.W, this.H); gl.disable(gl.CULL_FACE); gl.useProgram(pr.p); gl.bindVertexArray(this.empty); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(pr.u.uT, 0); if (K) gl.uniform1f(pr.u.uK, K); gl.drawArrays(gl.TRIANGLES, 0, 3); };
     for (let i = 0; i < N; i++) {

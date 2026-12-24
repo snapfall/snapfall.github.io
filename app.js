@@ -460,11 +460,11 @@ function upload() {
   skip();
   if (clr || recOn || exporting) return; Sound.unlock(); stopDemo(); stopAuto(); $('hint').classList.add('off'); const L = items();
   if (!demo[S.mode] || !L.length) { if (tab !== 'media') { tab = 'media'; render(); } return pickFile(); }
-  dropTake(); mode = 'live'; const at = ((sim.idx % L.length) + L.length) % L.length; ex[S.mode] = [...L]; clr = { dir: 1, ms: OUT.len, pick: true };
+  dropTake(); mode = 'live'; const at = ((sim.idx % L.length) + L.length) % L.length; ex[S.mode] = [...L]; clr = { dir: 1, ms: 720, pick: true };
   if (CALM) return endClear();
   // the page itself stays still until the show is over: no resize, no redraw of the panel
   if (LK() !== 'wheel') { L.push(...L.splice(0, at)); L.length = Math.min(L.length, OUT.max); } sim = mkSim(); if (LK() === 'wheel') sim.idx = sim.f = sim.q = sim.h = at; for (let i = 0; i < 4; i++) stepSim(sim, Mo()); prev = null; $('up').hidden = true;
-  [...P.querySelectorAll('.th')].forEach((b, i) => { b.style.transitionDelay = 120 + i * 26 + 'ms'; b.classList.add('out'); }); clr.a = setTimeout(endClear, 1500);
+  [...P.querySelectorAll('.th')].forEach((b, i) => { b.style.transitionDelay = 120 + i * 26 + 'ms'; b.classList.add('out'); }); clr.a = setTimeout(endClear, 880);                  // never later: Safari only opens the picker within a second of the tap
 }
 function examples() { const m = S.mode; if (!ex[m]?.length || clr) return; deck[m] = [...ex[m]]; demo[m] = true; if (m === 'video') { S.vid = fresh().vid; loadDemoClip().then(f => vfile = f).catch(() => { }); } resetDeck(); render(); intro(); }
 $('up').onclick = upload;

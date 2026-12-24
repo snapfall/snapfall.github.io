@@ -152,7 +152,7 @@ precision highp float; uniform sampler2D uT; out vec4 o; void main(){ o=vec4(tex
 const hex = h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16) / 255);
 const hash = (k, s) => { const x = Math.sin(k * 127.1 + s * 311.7) * 43758.5453; return x - Math.floor(x); };
 
-const OUT = { open: 270, wave: 190, max: 14, len: 800 };
+const OUT = { open: 270, wave: 190, max: 14, len: 800, deck: 2600 };
 class Renderer {
   constructor(canvas) {
     const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
@@ -287,7 +287,7 @@ class Renderer {
     return { x, y, z, m, bend: mo.flex / 100 * Math.max(-1.4, Math.min(1.4, v * .07)), a, cw, ch, r, th: st.thick / 100 * .02 * cw / .6, d, id, dir: 1, bd: [0, 1], e: E, gap: E > .05 ? Math.max(.03, z - zs) : .03 };
   }
   /* The whole deck leaves (or, played backwards, arrives). t in ms, OUT.len long. A pure function of time, so it is always smooth and always ends.
-     Deck: opens like an accordion across the frame, then whips off print by print.
+     Deck: opens like an accordion, winds into a spiral as tall as the frame, turns once and screws itself out of the top.
      Wheel: every print turns to the viewer like a peacock tail, then the fan bursts outwards. */
   placeOut(k, P, S, n, t) {
     const back = x => { x = Math.max(0, Math.min(1, x)) - 1; return 1 + 2.2 * x * x * x + 1.2 * x * x; }, st = S.stack, a = back(Math.pow(Math.max(0, t) / OUT.open, 1.35)), mix = (x, y) => x + (y - x) * a;
@@ -299,9 +299,15 @@ class Renderer {
       const yaw = -Math.cos(ph) * .85 * g, roll = -Math.cos(ph) * .42 * g * (1 - v * .5), w = 1 - g, a0 = Math.atan2(-c.m[2], Math.hypot(c.m[0], c.m[1])) * w + yaw, b0 = Math.atan2(c.m[1], c.m[0]) * w + roll, [sy, cy, sz, cz] = [Math.sin(a0), Math.cos(a0), Math.sin(b0), Math.cos(b0)];
       c.x = xs / size; c.y = ys / size; c.z = z; c.m = [cz * cy, sz * cy, -sy, -sz, cz, 0, cz * sy, sz * sy, cy]; c.bend = .16 * Math.sin(ph) * g; c.a = Math.min(1, (1 - q) * 7); c.gap = .05; c.fly = 1; return c;
     }
-    const m = Math.min(n, OUT.max), q = Math.max(0, Math.min(1, (t - OUT.open - k * OUT.wave / Math.max(1, m - 1)) / 330)), u = Math.pow(q, 1.75), sp = st.space / 100 * .3, stretch = mix(1, 1.26), half = (Math.min(m, 10) - 1) / 2 * a * .6, A = st.angle * Math.PI / 180, d = st.dir === 'left' ? -1 : 1;
-    const c = this.place(k, { q: 0, idx: -99, sw: 0, cards: new Map([[k, [u, 4.6 * Math.pow(q, .75)]]]) }, { ...S, motion: { ...S.motion, tumble: Math.max(30, S.motion.tumble || 0) }, stack: { ...st, space: st.space * stretch, depth: mix(st.depth, m + 1), px: st.px + d * Math.cos(A) * sp * stretch * half * 200, py: st.py + Math.sin(A) * sp * stretch * half * 200 } }, n);
-    if (q >= 1) c.a = 0; return c;
+    const m = Math.min(n, OUT.max), sm = x => { x = Math.max(0, Math.min(1, x)); return x * x * x * (x * (x * 6 - 15) + 10); }, D = this.D, H = this.H / this.W, d = st.dir === 'left' ? -1 : 1, s = m > 1 ? k / (m - 1) : 0;
+    // 1. accordion
+    const op = sm(t / 520), sp = st.space / 100 * .3, stretch = 1 + .2 * op, half = (Math.min(m, 10) - 1) / 2 * op * .5, A = st.angle * Math.PI / 180;
+    const c = this.place(k, { q: 0, idx: -99, sw: 0, cards: new Map() }, { ...S, stack: { ...st, space: st.space * stretch, depth: st.depth + (m + 1 - st.depth) * Math.min(1, op * 1.6), px: st.px + d * Math.cos(A) * sp * stretch * half * 200, py: st.py + Math.sin(A) * sp * stretch * half * 200 } }, n);
+    // 2. spiral: every print has a place p on one screw line, the whole line keeps turning and climbs faster and faster
+    const g = sm((t - 200 - (1 - s) * 260) / 620); if (!g) return c;
+    const x = Math.max(0, (t - 200) / (OUT.deck - 200)), climb = .06 * x + 1.32 * Math.pow(x, 3.4), p = s * .94 + climb, ph = (s * 1.15 + x * 1.25 + climb * .3) * Math.PI * 2 * d - .5, near = Math.cos(ph), w = 1 - g;
+    const s0 = D / (D - c.z), size = s0 * w + (.8 + .22 * near) * g, X = (st.px / 200 * .4 + .235 * Math.sin(ph)) * g + c.x * s0 * w, Y = ((p - .5) * H * .96) * g + c.y * s0 * w, a0 = Math.atan2(-c.m[2], Math.hypot(c.m[0], c.m[1])) * w + Math.sin(ph) * .95 * g, b0 = Math.atan2(c.m[1], c.m[0]) * w - Math.sin(ph) * .2 * g, l0 = -.16 * near * g, [sy, cy, sz, cz, sx, cx] = [Math.sin(a0), Math.cos(a0), Math.sin(b0), Math.cos(b0), Math.sin(l0), Math.cos(l0)];
+    c.z = D - D / size; c.x = X / size; c.y = Y / size; c.m = [cz * cy, sz * cy, -sy, cz * sy * sx - sz * cx, sz * sy * sx + cz * cx, cy * sx, cz * sy * cx + sz * sx, sz * sy * cx - cz * sx, cy * cx]; c.bend = c.bend * w + .13 * Math.cos(ph + .8) * g; if (Y * 1 > H * .5 + .75) c.a = 0; c.g = g; return c;
   }
   scene(P, S, tex, n) {
     const gl = this.gl, H = this.H / this.W, B = S.bg, st = S.stack; let { p, u } = this.pr.bg;
@@ -317,7 +323,7 @@ class Renderer {
     const list = [];
     if (P.out != null) {
       if (S.motion.arc) { const g = []; for (let i = -10; i <= 10; i++) { const k = P.idx + i; g.push([k, 'arc', this.placeOut(k, P, S, n, P.out)]); } list.push(...g.filter(x => !x[2].fly).sort((p, q) => Math.abs(q[0] - P.idx) - Math.abs(p[0] - P.idx)), ...g.filter(x => x[2].fly).sort((p, q) => p[2].z - q[2].z)); }
-      else for (let k = Math.min(n, OUT.max) - 1; k >= 0; k--) { const c = this.placeOut(k, P, S, n, P.out); c.gap = Math.max(.03, c.z + .05); list.push([k, 'out', c]); }
+      else { const g = []; for (let k = Math.min(n, OUT.max) - 1; k >= 0; k--) { const c = this.placeOut(k, P, S, n, P.out), f = c.g || 0; c.gap = Math.max(.03, c.z + .05) * (1 - f) + .1 * f; g.push([k, 'out', c]); } list.push(...g.sort((p, q) => p[2].z - q[2].z || q[0] - p[0])); }
     } else if (S.motion.arc) {                            // outside in, then whatever is out of its slot
       const g = []; for (let k = P.idx - Math.min(REACH, st.depth + 1); k <= P.idx + Math.min(REACH, st.depth + 1); k++) g.push([k, 'arc', this.placeArc(k, P, S, n)]);
       list.push(...g.filter(x => x[2].e <= .12).sort((p, q) => Math.abs(q[2].d) - Math.abs(p[2].d)), ...g.filter(x => x[2].e > .12).sort((p, q) => p[2].e - q[2].e));

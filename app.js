@@ -113,7 +113,7 @@ async function addPhotos(files) {
   const got = []; let bad = 0; stopAuto();
   for (let i = 0; i < files.length; i++) { busy(`Loading ${i + 1} of ${files.length}…`, i / files.length); try { const b = shrink(await decode(files[i]), TOUCH ? 900 : 1080); got.push(mkItem(b, { th: thumb(b) })); } catch { bad++; } }
   busy(null); if (bad) toast(`${bad} file${bad > 1 ? 's' : ''} couldn’t be opened. Try JPG or PNG.`);
-  if (!got.length) return; if (demo.photos) { ex.photos = deck.photos; deck.photos = got; demo.photos = false; } else deck.photos.push(...got);
+  if (!got.length) return; if (demo.photos) { ex.photos = deck.photos; deck.photos = got; demo.photos = false; } else deck.photos.push(...got); if (S.mode === 'photos') tab = 'media'; ex.tab = undefined;
   resetDeck(); render(); await intro();
 }
 let vfile = null, vdur = 0, cutting = 0;
@@ -209,7 +209,8 @@ const RATIO = { '9:16': 16 / 9, '4:5': 1.25, '1:1': 1 };
 /* On a phone these sections zoom in on the print. All others show the whole frame, exactly as it will be exported */
 const CLOSE = new Set(['media', 'film', 'frame', 'caption']);
 function fit() {
-  if (!R || exporting) return; const v = $('view'), cs = getComputedStyle(v), w = v.clientWidth - parseFloat(cs.paddingLeft) * 2, h = v.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom), r = RATIO[S.out.ratio], peek = CLOSE.has(tab) && matchMedia('(max-width:820px) and (min-height:521px), (max-width:559px)').matches ? 1.42 : 1, W = Math.max(60, Math.floor(Math.min(w, h * peek / r))), H = Math.floor(W * r), st = $('stage').style; st.width = W + 'px'; st.height = H + 'px'; st.transform = peek > 1 && H > h ? `translateY(${Math.round(H * .05)}px)` : '';
+  if (!R || exporting) return; const v = $('view'), cs = getComputedStyle(v), w = v.clientWidth - parseFloat(cs.paddingLeft) * 2, h = v.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom), r = RATIO[S.out.ratio], peek = CLOSE.has(tab) && matchMedia('(max-width:820px) and (min-height:521px), (max-width:559px)').matches ? 1.36 : 1, W = Math.max(60, Math.floor(Math.min(w, h * peek / r))), H = Math.floor(W * r), st = $('stage').style; st.width = W + 'px'; st.height = H + 'px'; let dy = 0; if (peek > 1 && H > h) { const T0 = Ti(), room = (H - h) / 2; dy = H * .05; if (T0.on && T0.text.trim() && tbox && over.c.height) { const y = tbox.y / over.c.height * H, k = Math.abs(tbox.h * Math.cos(tbox.a) / over.c.height * H / 2) + Math.abs(tbox.w * Math.sin(tbox.a) / over.c.height * H / 2) + 14; if (y < H * .5) dy = Math.max(dy, room - (y - k)); else dy = Math.min(dy, H - room - (y + k)); } dy = Math.max(-room, Math.min(room, dy)); }
+  st.transform = dy ? `translateY(${Math.round(dy)}px)` : '';
   const d = Math.min(window.devicePixelRatio || 1, 1080 / W, TOUCH ? 2.5 : 2); R.size(Math.round(W * d), Math.round(H * d)); over.c.width = R.W; over.c.height = R.H; $('safe').hidden = !(S.out.safe && S.out.ratio === '9:16'); dirty = true;
 }
 
@@ -437,16 +438,22 @@ function usePreset(k) {
 }
 /* Upload while the examples are on show: they fly off the deck (or the wheel spins away) and out of the list,
    then the picker opens on an empty deck. The examples are kept, so they can come back. */
-const ex = { photos: null, video: null }, pickFile = () => $(S.mode === 'video' ? 'vfile' : 'file').click();
+const ex = { photos: null, video: null }, outLen = () => LK() === 'wheel' ? OUT.len : OUT.deck;
+/* showPicker() keeps the permission of the tap for about 5 s in every browser, click() only for 1 s in Safari */
+function pickFile() {
+  const f = $(S.mode === 'video' ? 'vfile' : 'file'); try { if (f.showPicker) return f.showPicker(); } catch (e) { if (e.name === 'NotAllowedError' && !items().length) { tab = 'media'; render(); } } f.click();
+}
+/* The picker was closed without a choice: never leave an empty, dead screen behind */
+for (const i of ['file', 'vfile']) $(i).addEventListener('cancel', () => { if (clr || items().length || !ex[S.mode]?.length || i !== (S.mode === 'video' ? 'vfile' : 'file')) return; if (ex.tab !== undefined) { tab = ex.tab; ex.tab = undefined; } examples(); });
 /* One frame of the show. Runs on the clock, so a slow phone skips frames instead of falling behind */
 function showStep(t) {
-  const c = clr, n = items().length, ink = inkOf(); c.t0 ??= t; const e = Math.min(1, (t - c.t0) / c.ms), at = (c.dir > 0 ? e : 1 - e) * OUT.len, p = poseOf(sim), was = c.at ?? at; c.at = at;
-  if (S.snd.on) { const ev = [], hit = (x, type, r) => { if (c.dir > 0 ? was < x && at >= x : was > x && at <= x) ev.push({ n: Math.round(x), type, r }); }; for (let i = 0; i < 9; i++) hit(20 + i * 26, 'tick', 2); for (let i = 0; i < 6; i++) hit(OUT.open + 30 + i * 38, c.dir > 0 ? 'out' : 'in', 9); if (c.dir < 0) hit(8, 'land', 1); Sound.fire(ev, S.snd); }
-  syncTitle(R.W, R.H, ink); R.draw({ ...p, out: was }, { ...p, out: at }, N, view(), face, n); over.g.clearRect(0, 0, over.c.width, over.c.height); layText(over.g, over.c.width, over.c.height, ink, true); if (c.dir < 0) { over.g.globalAlpha = 1 - at / OUT.len; drawDial(over.g, over.c.width, over.c.height, p, S, n, ink); over.g.globalAlpha = 1; }
+  const c = clr, n = items().length, ink = inkOf(); c.t0 ??= t; const e = Math.min(1, (t - c.t0) / c.ms), len = outLen(), deckly = len !== OUT.len, at = (c.dir > 0 ? e : 1 - e) * len, p = poseOf(sim), was = c.at ?? at; c.at = at;
+  if (S.snd.on) { const ev = [], hit = (x, type, r) => { if (c.dir > 0 ? was < x && at >= x : was > x && at <= x) ev.push({ n: Math.round(x), type, r }); }; for (let i = 0; i < 9; i++) hit(20 + i * (deckly ? 52 : 26), 'tick', 2); for (let i = 0; i < 6; i++) hit(deckly ? 700 + i * 220 : OUT.open + 30 + i * 38, c.dir > 0 ? 'out' : 'in', 9); if (c.dir < 0) hit(8, 'land', 1); Sound.fire(ev, S.snd); }
+  syncTitle(R.W, R.H, ink); R.draw({ ...p, out: was }, { ...p, out: at }, N, view(), face, n); over.g.clearRect(0, 0, over.c.width, over.c.height); layText(over.g, over.c.width, over.c.height, ink, true); { over.g.globalAlpha = Math.max(0, 1 - at / 300); drawDial(over.g, over.c.width, over.c.height, p, S, n, ink); over.g.globalAlpha = 1; }
   if (e >= 1) c.dir > 0 ? endClear() : endIntro();
 }
 function endClear() {
-  if (!clr) return; if (clr.dir < 0) return endIntro(); const pick = clr.pick; clearTimeout(clr.a); clr = null; deck[S.mode] = []; demo[S.mode] = false; if (S.mode === 'video') { cutting++; vfile = null; } tab = 'media'; resetDeck(); render(); if (pick) setTimeout(pickFile, 30);
+  if (!clr) return; if (clr.dir < 0) return endIntro(); const pick = clr.pick; clearTimeout(clr.a); clr = null; deck[S.mode] = []; demo[S.mode] = false; if (S.mode === 'video') { cutting++; vfile = null; } ex.tab = tab; resetDeck(); render(); if (pick) setTimeout(pickFile, 60);
 }
 const settle = () => { if (clr) { if (clr.hold) busy(null); clr.pick = false; endClear(); } };          // files arrived in the middle of a show: finish it now, without the picker
 const skip = () => { if (clr?.dir < 0) settle(); };                                  // a tap while prints arrive: land them and go on
@@ -454,17 +461,17 @@ function endIntro() { if (!clr) return; clearTimeout(clr.a); clr = null; prev = 
 /* New prints arrive: the same show backwards. Everything is printed first, so nothing hitches */
 async function intro() {
   const L = items(); if (CALM || L.length < 2) return; stopAuto(); const m = S.mode, k = Math.min(L.length, OUT.max); const c = clr = { dir: -1, ms: 1e9, hold: true }; for (let i = 0; i < k && clr === c; i++) { face(i); if (i % 2) { busy('Printing…', i / k); await new Promise(r => setTimeout(r)); } } if (clr !== c) return; busy(null); if (S.mode !== m || items() !== L) { clr = null; return; }
-  clr = { dir: -1, ms: 980, a: setTimeout(endIntro, 2600) }; $('up').hidden = true;
+  const ms = LK() === 'wheel' ? 1250 : 1900; clr = { dir: -1, ms, a: setTimeout(endIntro, ms + 1600) }; $('up').hidden = true;
 }
 function upload() {
   skip();
   if (clr || recOn || exporting) return; Sound.unlock(); stopDemo(); stopAuto(); $('hint').classList.add('off'); const L = items();
   if (!demo[S.mode] || !L.length) { if (tab !== 'media') { tab = 'media'; render(); } return pickFile(); }
-  dropTake(); mode = 'live'; const at = ((sim.idx % L.length) + L.length) % L.length; ex[S.mode] = [...L]; clr = { dir: 1, ms: 720, pick: true };
+  dropTake(); mode = 'live'; const at = ((sim.idx % L.length) + L.length) % L.length; ex[S.mode] = [...L]; clr = { dir: 1, ms: LK() === 'wheel' ? 1250 : OUT.deck, pick: true };
   if (CALM) return endClear();
   // the page itself stays still until the show is over: no resize, no redraw of the panel
   if (LK() !== 'wheel') { L.push(...L.splice(0, at)); L.length = Math.min(L.length, OUT.max); } sim = mkSim(); if (LK() === 'wheel') sim.idx = sim.f = sim.q = sim.h = at; for (let i = 0; i < 4; i++) stepSim(sim, Mo()); prev = null; $('up').hidden = true;
-  [...P.querySelectorAll('.th')].forEach((b, i) => { b.style.transitionDelay = 120 + i * 26 + 'ms'; b.classList.add('out'); }); clr.a = setTimeout(endClear, 880);                  // never later: Safari only opens the picker within a second of the tap
+  [...P.querySelectorAll('.th')].forEach((b, i) => { b.style.transitionDelay = 120 + i * 26 + 'ms'; b.classList.add('out'); }); clr.a = setTimeout(endClear, clr.ms + 900);          // always well inside the 5 s in which the picker may open
 }
 function examples() { const m = S.mode; if (!ex[m]?.length || clr) return; deck[m] = [...ex[m]]; demo[m] = true; if (m === 'video') { S.vid = fresh().vid; loadDemoClip().then(f => vfile = f).catch(() => { }); } resetDeck(); render(); intro(); }
 $('up').onclick = upload;

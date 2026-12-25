@@ -1,5 +1,5 @@
 /* The clip and its cut-out, as the page sees them: photos of every frame, masks, distances, and the line to the cutter */
-import { signed } from './shapes.js?v=f4ef8493';
+import { signed } from './shapes.js?v=6fa092c4';
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 export const TOUCH = matchMedia('(pointer:coarse)').matches;
 let ids = 0; const blank = () => ({ id: ++ids, demo: false, n: 0, fps: 30, w: 1080, h: 1920, crop: [0, 0, 1080, 1920], cw: 0, ch: 0, crops: [], full: [], masks: [], ver: [], box: null, file: null, clear: false, sound: false, hand: new Set() });
@@ -9,7 +9,7 @@ export const fresh = o => { drop(); clip = Object.assign(blank(), o); tell('clip
 // ---------------------------------------------------------------- the cutter, started when it is needed
 let W, no = 0; const wait = {}; export const cutter = { info: null };
 export function call(op, ...a) {
-  if (!W) { W = new Worker(new URL('./engine.js?v=f4ef8493', import.meta.url), { type: 'module' }); W.onmessage = e => hear(e.data); W.onerror = e => { console.error('cutter', e.message); for (const k in wait) { wait[k][1](Object.assign(Error('worker'), { user: 'The cutter couldn’t start in this browser. Try the latest Safari or Chrome.' })); delete wait[k]; } W = null; }; }
+  if (!W) { W = new Worker(new URL('./engine.js?v=6fa092c4', import.meta.url), { type: 'module' }); W.onmessage = e => hear(e.data); W.onerror = e => { console.error('cutter', e.message); for (const k in wait) { wait[k][1](Object.assign(Error('worker'), { user: 'The cutter couldn’t start in this browser. Try the latest Safari or Chrome.' })); delete wait[k]; } W = null; }; }
   return new Promise((r, j) => { const id = ++no; wait[id] = [r, j]; W.postMessage({ id, op, a }); });
 }
 function hear(d) {
@@ -39,7 +39,7 @@ export function measure() { let x0 = 1, y0 = 1, x1 = 0, y1 = 0; for (let i = 0; 
 
 // ---------------------------------------------------------------- the example: my own clip, already cut
 export const demo = first => new Promise((done, fail) => {
-  const w = new Worker(new URL('./demo.js?v=f4ef8493', import.meta.url), { type: 'module' }); let c; w.onerror = e => fail(Error(e.message)); w.onmessage = ({ data: x }) => {
+  const w = new Worker(new URL('./demo.js?v=6fa092c4', import.meta.url), { type: 'module' }); let c; w.onerror = e => fail(Error(e.message)); w.onmessage = ({ data: x }) => {
     if (x.err) return c ? console.error(x.err) : fail(Error(x.err)); if (x.masks) { c = Object.assign(blank(), x.d, { demo: true, n: x.masks.length }); x.masks.forEach((m, i) => { c.masks[i] = { m, w: x.d.m, h: x.d.m }; c.ver[i] = 1; }); done(c); } else if (x.b) { c.crops[x.i] = x.b; if (clip === c) tell('frame', x.i); if (!x.i) first?.(c); }
   };
 });

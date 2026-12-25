@@ -2,7 +2,7 @@
    figure: photo + mask -> clean edge (local colour line, colour of the old background removed) -> placed, softened, outlined
    rain:   solid shapes with a studio light, soft shadows, contact shade
    then backdrop, text, everything in order, and a last pass with grain and fringe. The frame is 2 units high, y up. */
-import { RES } from './shapes.js?v=f4ef8493';
+import { RES } from './shapes.js?v=6fa092c4';
 const FIT = .43, CAM = 4.2;
 const FULL = `#version 300 es
 void main(){ vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2); gl_Position=vec4(p*2.-1.,0.,1.); }`;
@@ -121,7 +121,7 @@ export class Stage {
     const u = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS) || 0; for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(p, i), nm = a.name.replace('[0]', ''); u[nm] = gl.getUniformLocation(p, nm); } return this.P[k] = { p, u };
   }
   use(k, S = {}) { const gl = this.gl, { p, u } = this.prog(k); gl.useProgram(p); let t = 0; for (const n in S) { const l = u[n], v = S[n]; if (!l) continue; if (v && v.tex) { gl.activeTexture(gl.TEXTURE0 + t); gl.bindTexture(v.tgt || gl.TEXTURE_2D, v.tex); gl.uniform1i(l, t++); } else if (typeof v === 'number') gl.uniform1f(l, v); else if (v.i !== undefined) gl.uniform1i(l, v.i); else if (v.length === 16) gl.uniformMatrix4fv(l, false, v); else gl['uniform' + v.length + 'fv'](l, v); } }
-  tex(int, w, h, f, t, d, o = {}) { const gl = this.gl, x = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, x); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage2D(gl.TEXTURE_2D, 0, int, w, h, 0, f, t, d ?? null); const m = o.near ? gl.NEAREST : gl.LINEAR; gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, o.mip ? gl.LINEAR_MIPMAP_LINEAR : m); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, m); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return { tex: x, w, h }; }
+  tex(int, w, h, f, t, d, o = {}) { const gl = this.gl, x = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, x); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage2D(gl.TEXTURE_2D, 0, int, w, h, 0, f, t, d ?? null); const m = o.near ? gl.NEAREST : gl.LINEAR; gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, o.mip ? gl.LINEAR_MIPMAP_LINEAR : m); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, m); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); if (o.mip && !d) gl.generateMipmap(gl.TEXTURE_2D); return { tex: x, w, h }; }                  // all levels exist from the start: a texture without them reads as black
   fbo(L, depth) { const gl = this.gl, f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); L.forEach((t, i) => gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + i, gl.TEXTURE_2D, t.tex, 0)); if (depth) gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, depth.tex, 0); if (L.length > 1) gl.drawBuffers(L.map((_, i) => gl.COLOR_ATTACHMENT0 + i)); if (!L.length) { gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE); } return { f, L, w: (L[0] || depth).w, h: (L[0] || depth).h }; }
   drop(...a) { const gl = this.gl; for (const x of a) if (x) { if (x.f) { gl.deleteFramebuffer(x.f); this.drop(...x.L); } else if (x.tex) gl.deleteTexture(x.tex); } }
   to(t) { const gl = this.gl; gl.bindFramebuffer(gl.FRAMEBUFFER, t ? t.f : null); gl.viewport(0, 0, t ? t.w : this.W, t ? t.h : this.H); }

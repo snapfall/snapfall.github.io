@@ -56,7 +56,8 @@ class Cutter {
   one(f) { const r = this.q.then(f, f); this.q = r.then(() => { }, () => { }); return r; }              // sessions take turns
 
   // -------------------------------------------- models
-  async load(size, only) {
+  load(size, only) { const r = (this.lq || Promise.resolve()).then(() => this.fetchAll(size, only)); this.lq = r.catch(() => { }); return r; }              // one at a time
+  async fetchAll(size, only) {
     if (this.size === size && this.S.enc) return this.about(); const idx = await (this.idx ||= get('cut/index.json').then(b => JSON.parse(new TextDecoder().decode(b)))), files = []; let done = 0;
     if (!this.rt) { let g; if (only !== 'wasm') try { g = await navigator.gpu?.requestAdapter({ powerPreference: 'high-performance' }); } catch { } this.ep = g ? 'webgpu' : 'wasm'; this.bits = g?.features.has('shader-f16') && only !== 'full' ? 16 : 32; files.push('vendor/ort-webgpu.wasm.bin', 'cut/cut.bin'); }
     const G = ['enc', 'track', 'ask', 'seed'], gf = k => `cut/${k}-${size}.${this.bits}.onnx`; files.push(`cut/cut-${size}.bin`, ...G.map(gf)); const tot = files.reduce((a, f) => a + (idx[f] || 0), 0), part = {}, B = {};
@@ -66,7 +67,7 @@ class Cutter {
     for (const k of G) this.S[k] = await ort.InferenceSession.create(B[gf(k)], { executionProviders: [this.ep], graphOptimizationLevel: 'all', logSeverityLevel: 3, externalData: [{ path: 'cut', data: this.wts }, { path: `cut-${size}`, data: w2 }], ...(k === 'enc' && this.ep === 'webgpu' ? { preferredOutputLocation: 'gpu-buffer' } : {}) });
     this.size = size; this.n = SIDE[size]; this.m = this.n / 4; this.cv = new OffscreenCanvas(this.n, this.n); this.cx = this.cv.getContext('2d', { willReadFrequently: true }); const A = this.bits === 16 ? (F16 || Uint16Array) : Float32Array; this.bm = new A(BANK * 64); this.bv = new A(BANK);
     const mean = [.485, .456, .406], sd = [.229, .224, .225]; this.lut = mean.map((m, c) => { const t = this.bits === 16 ? new Uint16Array(256) : new Float32Array(256); for (let i = 0; i < 256; i++) { const v = (i / 255 - m) / sd[c]; t[i] = this.bits === 16 ? half(v) : v; } return t; });
-    if (this.ep === 'webgpu' && !await this.selfTest()) { console.warn('GPU results look wrong, using the processor'); for (const k in this.S) if (this.S[k]) await this.S[k].release(); this.S = {}; this.size = null; this.rt = false; this.fell = [this.bits, this.why]; return this.bits === 16 ? this.load(size, 'full') : this.load('s1', 'wasm'); }
+    if (this.ep === 'webgpu' && !await this.selfTest()) { console.warn('GPU results look wrong, using the processor'); for (const k in this.S) if (this.S[k]) await this.S[k].release(); this.S = {}; this.size = null; this.rt = false; this.fell = [this.bits, this.why]; return this.bits === 16 ? this.fetchAll(size, 'full') : this.fetchAll('s1', 'wasm'); }
     return this.about();
   }
   about() { return { ep: this.ep, bits: this.bits, size: this.size, m: this.m, ms: this.ms, why: this.why, fell: this.fell }; }

@@ -180,7 +180,7 @@ class Cutter {
     for (const dr of [1, -1]) {
       let quiet = 0; for (let k = i + dr; k >= 0 && k < this.N; k += dr) {
         if (g !== this.gen) return false; if (!await this.have(k)) break; let r = await this.step(k, dr); if (g !== this.gen) return false; const e = this.edits[k]; if (e) { for (let p = 0; p < r.length; p++) if (e[p]) r[p] = e[p] > 0 ? Math.max(r[p], e[p] / LG) : Math.min(r[p], e[p] / LG); await this.seed(k, r); }
-        const old = this.masks[k]; this.put(k, r); done++; const far = k - dr * (KR + 2); if (!this.cond.includes(far)) delete this.mem[far]; delete this.ptr[k - dr * (NP + 2)]; this.say('cut', { p: done / N, i: k, left: (performance.now() - t0) / done * (N - done) / 1000 });
+        const old = this.masks[k]; this.put(k, r); done++; const far = k - dr * (KR + 2); if (!this.cond.includes(far)) delete this.mem[far]; const old2 = k - dr * (NP + 2); if (!this.cond.includes(old2)) delete this.ptr[old2]; this.say('cut', { p: done / N, i: k, left: (performance.now() - t0) / done * (N - done) / 1000 });
         if (calm && old) { quiet = same(old, this.masks[k]) > .9965 ? quiet + 1 : 0; if (quiet >= 10) { done += dr > 0 ? this.N - 1 - k : k; break; } }
       } if (dr > 0) { const keep = this.cond.includes(i) ? { m: this.mem[i], p: this.ptr[i] } : null; this.mem = {}; this.ptr = {}; this.cond = [i]; this.mem[i] = keep.m; this.ptr[i] = keep.p; }
     }

@@ -6,6 +6,7 @@ import * as ort from './vendor/ort.webgpu.min.mjs';
 
 const u = p => new URL(p, import.meta.url).href, V = '1';
 const KC = 2, KR = 6, NP = 16, TOK = 512, BANK = (KC + KR) * TOK + 4 * NP;      // memory: 2 anchors, 6 recent frames, 16 pointers
+const IN = [0,0,0,1015808,1032192,1032192,2088960,8386560,13499904,31423232,33503488,66074880,66075392,2101248,8384512,16773120,16775168,16775168,16775168,29358080,27260928,2088960,909312,974848,974848,974848,450560,507904,516096,516096,0,0], OUT = [4294967295,4294967295,4294967295,4293951487,4292886527,4292886527,4292874239,4286579199,4278190591,4261413119,4261413119,4227858687,4227859711,4286582783,4286582783,4278194175,4278192127,4278192127,4278192127,4261414911,4267705343,4292872191,4292878335,4292878335,4293926911,4293926911,4294451199,4294459391,4294451199,4294451199,4294967295,4294967295];                       // the known answer for cut/check.jpg, 32 x 32 cells
 const SIDE = { s1: 512, s2: 768, s3: 1024 }, LG = 8;                              // LG: masks travel as bytes, logit * 8
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, tick = () => new Promise(r => setTimeout(r));
 const fail = (user, e) => Object.assign(Error(user), { user, cause: e });
@@ -57,7 +58,7 @@ class Cutter {
   // -------------------------------------------- models
   async load(size, only) {
     if (this.size === size && this.S.enc) return this.about(); const idx = await (this.idx ||= get('cut/index.json').then(b => JSON.parse(new TextDecoder().decode(b)))), files = []; let done = 0;
-    if (!this.rt) { let g; if (only !== 'wasm') try { g = await navigator.gpu?.requestAdapter({ powerPreference: 'high-performance' }); } catch { } this.ep = g ? 'webgpu' : 'wasm'; this.bits = g?.features.has('shader-f16') ? 16 : 32; files.push('vendor/ort-webgpu.wasm.bin', 'cut/cut.bin'); }
+    if (!this.rt) { let g; if (only !== 'wasm') try { g = await navigator.gpu?.requestAdapter({ powerPreference: 'high-performance' }); } catch { } this.ep = g ? 'webgpu' : 'wasm'; this.bits = g?.features.has('shader-f16') && only !== 'full' ? 16 : 32; files.push('vendor/ort-webgpu.wasm.bin', 'cut/cut.bin'); }
     const G = ['enc', 'track', 'ask', 'seed'], gf = k => `cut/${k}-${size}.${this.bits}.onnx`; files.push(`cut/cut-${size}.bin`, ...G.map(gf)); const tot = files.reduce((a, f) => a + (idx[f] || 0), 0), part = {}, B = {};
     await Promise.all(files.map(async f => { B[f] = await get(f, n => { part[f] = n; let s = 0; for (const k in part) s += part[k]; this.say('load', { p: Math.min(.98, s / tot), mb: tot / 1e6 }); }); })); this.say('load', { p: 1, mb: tot / 1e6, warm: true });
     if (!this.rt) { ort.env.wasm.numThreads = 1; ort.env.logLevel = 'error'; ort.env.wasm.wasmPaths = { mjs: u('vendor/ort-wasm-simd-threaded.asyncify.mjs') }; ort.env.wasm.wasmBinary = await gunzip(B['vendor/ort-webgpu.wasm.bin']); this.wts = unpack(B['cut/cut.bin'], this.bits); this.rt = true; }
@@ -65,16 +66,17 @@ class Cutter {
     for (const k of G) this.S[k] = await ort.InferenceSession.create(B[gf(k)], { executionProviders: [this.ep], graphOptimizationLevel: 'all', logSeverityLevel: 3, externalData: [{ path: 'cut', data: this.wts }, { path: `cut-${size}`, data: w2 }], ...(k === 'enc' && this.ep === 'webgpu' ? { preferredOutputLocation: 'gpu-buffer' } : {}) });
     this.size = size; this.n = SIDE[size]; this.m = this.n / 4; this.cv = new OffscreenCanvas(this.n, this.n); this.cx = this.cv.getContext('2d', { willReadFrequently: true }); const A = this.bits === 16 ? (F16 || Uint16Array) : Float32Array; this.bm = new A(BANK * 64); this.bv = new A(BANK);
     const mean = [.485, .456, .406], sd = [.229, .224, .225]; this.lut = mean.map((m, c) => { const t = this.bits === 16 ? new Uint16Array(256) : new Float32Array(256); for (let i = 0; i < 256; i++) { const v = (i / 255 - m) / sd[c]; t[i] = this.bits === 16 ? half(v) : v; } return t; });
-    if (this.ep === 'webgpu' && !await this.selfTest()) { console.warn('GPU results look wrong, using the processor'); for (const k in this.S) if (this.S[k]) await this.S[k].release(); this.S = {}; this.size = null; this.rt = false; ort.env.wasm.wasmBinary = undefined; return this.load('s1', 'wasm'); }
+    if (this.ep === 'webgpu' && !await this.selfTest()) { console.warn('GPU results look wrong, using the processor'); for (const k in this.S) if (this.S[k]) await this.S[k].release(); this.S = {}; this.size = null; this.rt = false; this.fell = [this.bits, this.why]; return this.bits === 16 ? this.load(size, 'full') : this.load('s1', 'wasm'); }
     return this.about();
   }
-  about() { return { ep: this.ep, bits: this.bits, size: this.size, m: this.m }; }
-  /* A disc on a plain wall: whatever the device does, the middle must be in and the corners out */
+  about() { return { ep: this.ep, bits: this.bits, size: this.size, m: this.m, ms: this.ms, why: this.why, fell: this.fell }; }
+  /* The same photo with the same question on every device: the answer has to match the one we know */
   async selfTest() {
     try {
-      const n = this.n, c = this.cx, g = c.createLinearGradient(0, 0, 0, n); g.addColorStop(0, '#9db4c8'); g.addColorStop(1, '#dfd6c8'); c.fillStyle = g; c.fillRect(0, 0, n, n); c.fillStyle = '#b3202c'; c.beginPath(); c.arc(n * .5, n * .55, n * .22, 0, 7); c.fill(); const t = performance.now(), f = await this.encode(), r = await this.ask(f, [[.5, .55, 1]]); this.drop(f); this.ms = performance.now() - t;
-      const k = r.iou.indexOf(Math.max(...r.iou)), M = r.m[k], w = this.m, area = M.reduce((a, v) => a + (v > 0), 0) / w / w; return M.every(Number.isFinite) && M[Math.round(w * .55) * w + w / 2] > 0 && M[w * 4 + 4] < 0 && Math.abs(area - .152) < .05;
-    } catch (e) { console.warn(e); return false; }
+      const b = await createImageBitmap(new Blob([this.photo ||= await get('cut/check.jpg')])), n = this.n; this.cx.drawImage(b, 0, 0, n, n); b.close(); const t = performance.now(), f = await this.encode(), r = await this.ask(f, [[.08, .04, 2], [.8, .97, 3]]); this.drop(f); this.ms = performance.now() - t;
+      const M = r.m[0], w = this.m, g = 32, k = w / g; let hit = 0, ins = 0, bad = 0, outs = 0; for (let y = 0; y < g; y++) for (let x = 0; x < g; x++) { let s = 0; for (let v = 0; v < k; v++) for (let q = 0; q < k; q++) s += M[(y * k + v) * w + x * k + q] > 0; const on = s > k * k / 2; if (IN[y] >>> x & 1) { ins++; if (on) hit++; } if (OUT[y] >>> x & 1) { outs++; if (on) bad++; } }
+      this.why = { iou: r.iou.map(v => +v.toFixed(3)), hit: +(hit / ins).toFixed(3), bad: +(bad / outs).toFixed(3), finite: M.every(Number.isFinite) }; return this.why.finite && this.why.hit > .88 && this.why.bad < .06;
+    } catch (e) { console.warn(e); this.why = { err: String(e) }; return false; }
   }
   t(d, dims) { return new ort.Tensor(this.bits === 16 ? 'float16' : 'float32', this.bits === 16 && F16 && !(d instanceof F16) ? new F16(d.buffer, d.byteOffset, d.length) : d, dims); }
   num(a) { if (this.bits !== 16) return Float32Array.from(a); if (F16) return F16.from(a); return Uint16Array.from(a, half); }

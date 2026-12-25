@@ -1,8 +1,8 @@
-import { SHAPES, SETS, PALETTES, build, balls, paint } from './shapes.js?v=6fa092c4';
-import { Stage, BGTYPES, FINISH } from './gl.js?v=6fa092c4';
-import { Flow, FONTS, fontOf } from './text.js?v=6fa092c4';
-import { Sound } from './audio.js?v=6fa092c4';
-import { clip, call, cutter, listen, fresh as newClip, swap, photo, ready, look, near, sdf, setSteady, measure, demo as loadDemo, TOUCH } from './clip.js?v=6fa092c4';
+import { SHAPES, SETS, PALETTES, build, balls, paint } from './shapes.js?v=90d5287b';
+import { Stage, BGTYPES, FINISH } from './gl.js?v=90d5287b';
+import { Flow, FONTS, fontOf } from './text.js?v=90d5287b';
+import { Sound } from './audio.js?v=90d5287b';
+import { clip, call, cutter, listen, fresh as newClip, swap, photo, ready, look, near, sdf, setSteady, measure, demo as loadDemo, TOUCH } from './clip.js?v=90d5287b';
 
 const $ = i => document.getElementById(i), el = (t, p = {}, ...c) => { const e = Object.assign(document.createElement(t), p); e.append(...c); return e; };
 const CALM = matchMedia('(prefers-reduced-motion:reduce)').matches, clamp = (v, a, b) => v < a ? a : v > b ? b : v, rgb = h => { const v = parseInt(h.slice(1), 16); return [v >> 16, v >> 8 & 255, v & 255]; }, toHex = c => '#' + c.map(v => clamp(Math.round(v), 0, 255).toString(16).padStart(2, '0')).join('');
@@ -17,7 +17,7 @@ const EDGES = {
 const EDGE0 = { preset: 'natural', grow: 0, feather: 0, blur: 10, wrap: 0, hair: 100, smooth: 100, steady: 60, clean: 100, kind: 0, width: 24, thin: 5, lift: 60, rough: 45, color: '#ffffff' };
 const DEF = {
   mode: 'rain', cut: { size: TOUCH ? 's1' : 's2', tool: 'add', brush: 9, reach: 'all', view: 0, bg: '#ffffff' }, edge: { ...EDGE0 }, place: { rain: { x: 0, y: 0, z: 100 }, text: { x: 0, y: 0, z: 100 } },
-  rain: { set: ['heart', 'daisy', 'cherry', 'star'], word: '', pal: 'natural', finish: 'satin', size: 19, vary: 25, fill: 100, len: 10, pace: 'grow', thick: 24, round: 50, puff: 0, gravity: 45, bounce: 35, grip: 45, depth: 'deep', end: 'stay', light: 50, shade: 60, seed: 7 },
+  rain: { set: ['heart', 'daisy', 'cherry', 'star'], word: '', pal: 'natural', finish: 'satin', size: 23, vary: 25, fill: 100, len: 10, pace: 'grow', thick: 24, round: 50, puff: 0, gravity: 45, bounce: 35, grip: 45, depth: 'deep', end: 'stay', light: 50, shade: 60, seed: 7 },
   text: { text: SAMPLE, font: 'cabin', size: 19, line: 135, cols: 2, margin: 21, top: 14, gutter: 28, pad: 16, calm: 35, gaps: false, wrap: 'char', just: false, loop: true, ink: '#281e1f', ink2: '#c1121f', type: 0, len: 0 },
   back: { rain: { type: 'solid', c1: '#f3e9e4', c2: '#ffffff', angle: 0, scale: 25, blur: 0, dim: 0 }, text: { type: 'solid', c1: '#e1d6d2', c2: '#ffffff', angle: 0, scale: 25, blur: 0, dim: 0 } },
   post: { rain: { grain: 0, fringe: 0, vig: 0, shadow: 48 }, text: { grain: 30, fringe: 50, vig: 0, shadow: 0 } }, snd: { on: true, drops: 70, clip: 0 }, out: { ratio: '9:16', res: 1080, fps: 30, blur: true, turn: 'back', safe: false }
@@ -65,13 +65,13 @@ function paintBodies() {                                                // colou
   const b = bake.now; if (!b) return; const P = PALETTES[S.rain.pal] || PALETTES.natural, C = new Uint8Array(b.n * 12); b.k.forEach((k, i) => { const s = LIST[k].sh, r = b.c[i], M = LIST[k].pic ? s.nat[0] : P.main || s.nat[0], a = M[Math.min(M.length - 1, r * M.length | 0)]; C.set([...rgb(a), 255, ...rgb(s.b ? accent(P, s.rb, s.nat[1], a) : a), 255, ...rgb(s.c ? accent(P, s.rc, s.nat[2], a) : a), 255], i * 12); }); R.setBodies(b.k, b.s, b.l, C); dirty = true;
 }
 let RW, rwClip = -1, bakeT; const bake = { job: 0, now: null, next: null }, sizeOf = () => S.rain.size / 100 * 2 / RATIO[S.out.ratio];
-function worker() { if (RW) return RW; RW = new Worker(new URL('./rain.js?v=6fa092c4', import.meta.url), { type: 'module' }); RW.onmessage = e => { const d = e.data; if (d.job !== bake.job) return; if (d.ev === 'bodies') bake.next = { ...d, F: [], hits: [], done: false }; else if (d.ev === 'baked') { const b = bake.next || bake.now; if (!b || b.job !== d.job) return; b.F.push(...d.frames); b.hits.push(...d.hits); if (d.done) { b.done = true; bakeDone?.(); } if (bake.next === b && (b.F.length >= 45 || d.done)) { bake.now = b; bake.next = null; paintBodies(); if (!exporting) { T = 0; lastHit = 0; restartSound(); } dirty = true; } } else if (d.ev === 'fail') { bakeDone?.(Error(d.err)); toast('The fall couldn’t be computed. Reload the page.'); } }; RW.onerror = e => { console.error(e.message); }; return RW; }
+function worker() { if (RW) return RW; RW = new Worker(new URL('./rain.js?v=90d5287b', import.meta.url), { type: 'module' }); RW.onmessage = e => { const d = e.data; if (d.job !== bake.job) return; if (d.ev === 'bodies') bake.next = { ...d, F: [], hits: [], done: false }; else if (d.ev === 'baked') { const b = bake.next || bake.now; if (!b || b.job !== d.job) return; b.F.push(...d.frames); b.hits.push(...d.hits); if (d.done) { b.done = true; bakeDone?.(); } if (bake.next === b && (b.F.length >= 45 || d.done)) { bake.now = b; bake.next = null; paintBodies(); if (!exporting) { T = 0; lastHit = 0; restartSound(); } dirty = true; } } else if (d.ev === 'fail') { bakeDone?.(Error(d.err)); toast('The fall couldn’t be computed. Reload the page.'); } }; RW.onerror = e => { console.error(e.message); }; return RW; }
 let bakeDone = null; const baked = () => new Promise((r, j) => { if (bake.now?.done && bake.now.job === bake.job) return r(); bakeDone = e => { bakeDone = null; e ? j(e) : r(); }; });
 const cutKey = () => clip.id + ':' + clip.ver.reduce((a, v) => a + (v || 0), 0);
 function rebake(ms = 220) { clearTimeout(bakeT); if (!R || !isRain()) { bake.stale = true; return; } bakeT = setTimeout(fall, ms); }
 function fall() {
   clearTimeout(bakeT); bakeT = 0; if (!clip.masks.length || cutting) return; bake.stale = false; if (!wordReady()) return; const w = worker(), r = S.rain, s = sizeOf(), hw = 1 / RATIO[S.out.ratio]; if (shapesNow()) bake.now = null; if (!LIST.length) { bake.now = null; bake.job++; dirty = true; return; } const ck = cutKey(), n = clip.n, m0 = clip.masks.find(Boolean); if (rwClip !== ck) { rwClip = ck; w.postMessage({ op: 'figure', n, w: m0.w, h: m0.h, masks: Array.from({ length: n }, (_, i) => clip.masks[i]?.m), aspect: clip.cw / clip.ch }); }
-  const p = place(), th = r.thick / 100, area = LIST.reduce((a, b) => a + b.area, 0) / LIST.length * (s / 2) ** 2, lay = { flat: 1, deep: 1.9, all: 2.75 }[r.depth] || 1.9, cap = TOUCH ? 640 : 1000, count = Math.round(clamp(r.fill / 100 * 4 * hw * 3.7 * lay / area, 3, cap)), map = Array.from({ length: Math.round(r.len * 60) + 2 }, (_, f) => cf(f / 60));
+  const p = place(), th = r.thick / 100, area = LIST.reduce((a, b) => a + b.area, 0) / LIST.length * (s / 2) ** 2, lay = { flat: 1, deep: 1.9, all: 2.75 }[r.depth] || 1.9, cap = TOUCH ? 900 : 1300, count = Math.round(clamp(r.fill / 100 * 4 * hw * 7.4 * lay / area, 3, cap)), map = Array.from({ length: Math.round(r.len * 60) + 2 }, (_, f) => cf(f / 60));
   w.postMessage({ op: 'run', job: ++bake.job, seed: r.seed, hw, len: r.len, map, place: [p[0], p[1], p[3] * 2], grow: edgeOut(), shapes: LIST.map(b => ({ balls: b['b' + r.thick] ||= balls(b, th, count > 420 ? 8 : 11), xx: b.xx, yy: b.yy, area: b.area, cx: b.cx, cy: b.cy })), pick: LIST.map((_, i) => i), size: s, vary: r.vary / 100, count, from: -.62, till: Math.max(.6, r.len - (r.end === 'drop' ? 2.1 : -.1)), gravity: .5 + Math.pow(r.gravity / 100, 1.5) * 9, bounce: r.bounce / 100 * .95, slip: .08 + r.grip / 100 * .75, depth: r.depth, end: r.end, thick: th, even: r.pace === 'even' });
 }
 

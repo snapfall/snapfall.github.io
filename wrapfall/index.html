@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wrapfall</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<meta name="robots" content="noindex">
+<meta name="description" content="Cut yourself out of a video, then let hearts and flowers rain on you or text flow around you. Free, in your browser.">
+<meta property="og:type" content="website"><meta property="og:title" content="Wrapfall"><meta property="og:description" content="Cut yourself out of a video, then let hearts and flowers rain on you or text flow around you. Free, in your browser."><meta property="og:image" content="https://snapfall.github.io/wrapfall/og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 28C7 21.500 3 17 3 11.500 3 7.500 6 4.500 9.700 4.500c2.700 0 5 1.500 6.300 4 1.300-2.500 3.600-4 6.300-4C26 4.500 29 7.500 29 11.500c0 5.500-4 10-13 16.500z' fill='%230b0b0b'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/geist-sans-latin-300-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=aeccf9fe">
+</head>
+<body>
+<header>
+  <h1 translate="no">Wrapfall</h1>
+  <div class="modes" role="group" aria-label="What happens around you"><button id="mRain" aria-pressed="true">Rain</button><button id="mText" aria-pressed="false">Text</button></div>
+  <a href="https://www.instagram.com/ansyva/" target="_blank" rel="noopener" translate="no">@ansyva</a>
+</header>
+<div id="inapp" hidden><p>Instagram’s browser can’t save videos. Open this page in Safari or Chrome.</p><button id="copyLink">Copy link</button></div>
+<main id="view">
+  <div id="stage">
+    <canvas id="gl" aria-hidden="true"></canvas>
+    <video id="trim" muted playsinline loop hidden aria-hidden="true"></video>
+    <canvas id="over" tabindex="0" role="application" aria-label="The scene. Drag to move the figure, pinch or scroll to resize it"></canvas>
+    <i class="cm a"></i><i class="cm b"></i><i class="cm c"></i><i class="cm d"></i>
+    <div id="safe" hidden aria-hidden="true"><b></b><b></b><b></b></div>
+    <p id="hint" hidden>Drag me, pinch to resize</p>
+    <button id="up"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v12M2 8h12"/></svg><span>Upload your video</span></button>
+    <div id="busy" hidden role="status"><span></span><small></small><progress max="1" value="0"></progress><button id="halt" hidden>Cancel</button></div>
+  </div>
+  <p id="badge" role="status"></p>
+</main>
+<div id="bar" role="group" aria-label="Playback and export">
+  <button id="play" aria-pressed="true">Pause</button>
+  <button id="exp">Export video</button>
+  <button id="mix">Shuffle</button>
+</div>
+<nav id="tabs" aria-label="Settings"></nav>
+<button id="tl" class="ta" aria-label="Previous sections" hidden><svg viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8"/></svg></button><button id="tr" class="ta" aria-label="More sections" hidden><svg viewBox="0 0 12 20" aria-hidden="true"><path d="m2 2 8 8-8 8"/></svg></button>
+<section id="panel" aria-live="off"></section>
+<input id="vfile" type="file" hidden accept="video/*,.mov,.mp4,.webm,.zip"><input id="bfile" type="file" hidden accept="image/*"><input id="pfile" type="file" hidden accept="image/png,image/webp,image/svg+xml,image/*"><input id="ffile" type="file" hidden accept=".ttf,.otf,.woff,.woff2">
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="tip" role="status"></div>
+<dialog id="love" aria-labelledby="ltext">
+  <p id="ltext"></p>
+  <a id="follow" class="solid" href="https://www.instagram.com/ansyva/" target="_blank" rel="noopener"><span>Follow <b translate="no">@ansyva</b></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.6C5.6 15.9 2.6 12.6 2.6 8.9 2.6 6 4.8 3.900 7.400 3.900c1.900 0 3.600 1 4.600 2.800 1-1.800 2.700-2.800 4.600-2.800 2.600 0 4.800 2.100 4.800 5 0 3.700-3 7-9.400 11.700z"/></svg><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></a>
+  <button id="lgo">Export video</button><button id="lclose" aria-label="Close">Not now, back to editing</button>
+</dialog>
+<dialog id="done" aria-label="Your video">
+  <video id="dv" playsinline loop controls></video>
+  <div><p id="dinfo"></p><button id="dsave" class="solid">Save video</button><button id="dclose">Back to editing</button></div>
+</dialog>
+<script type="module" src="app.js?v=aeccf9fe"></script>
+</body>
+</html>

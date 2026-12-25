@@ -1,0 +1,8 @@
+<!doctype html><meta charset=utf-8><body><script type=module>
+const W=new Worker('../engine.js',{type:'module'});let n=0,P={};window.EV=[];window.MASK={};window.CROP={};
+W.onmessage=e=>{const d=e.data;if(d.id){const p=P[d.id];delete P[d.id];d.err?p[1](Error(d.err+' | '+d.raw)):p[0](d.r);return}if(d.ev==='mask')MASK[d.i]=d;else if(d.ev==='frame')CROP[d.i]=d;else if(d.ev==='plan')window.PLAN=d;else EV.push(d)};
+W.onerror=e=>{window.WE=e.message;console.error('worker',e.message)};
+window.call=(op,...a)=>new Promise((r,j)=>{const id=++n;P[id]=[r,j];W.postMessage({id,op,a})});
+window.sheet=async(I,w=220)=>{const c=document.createElement('canvas'),k=PLAN.ch/PLAN.cw;c.width=w*I.length;c.height=w*k|0;const g=c.getContext('2d');g.fillStyle='#78c88c';g.fillRect(0,0,c.width,c.height);let x=0;for(const i of I){const m=MASK[i],o=new OffscreenCanvas(PLAN.cw,PLAN.ch),q=o.getContext('2d');if(m&&CROP[i]){const s=new OffscreenCanvas(m.w,m.h),d=new ImageData(m.w,m.h);for(let p=0;p<m.m.length;p++)d.data[p*4+3]=255/(1+Math.exp(-m.m[p]/8*1.6));s.getContext('2d').putImageData(d,0,0);q.imageSmoothingQuality='high';q.drawImage(s,0,0,PLAN.cw,PLAN.ch);q.globalCompositeOperation='source-in';q.drawImage(await createImageBitmap(CROP[i].crop),0,0);g.drawImage(o,x,0,w,c.height)}x+=w}return c.toDataURL('image/jpeg',.9)};
+window.ready=1;
+</script>

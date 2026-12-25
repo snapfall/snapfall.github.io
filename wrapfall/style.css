@@ -145,3 +145,4 @@ input[type=date]{appearance:none;-webkit-appearance:none;min-width:0;width:100%;
 
 .table .cm,.work #up,.work #hint{display:none!important}#stage.table{outline:1px solid var(--line)}.row .seg{column-gap:13px}#bar{transition:opacity 180ms ease}#bar[inert]{opacity:.35}.things .pale canvas{filter:drop-shadow(0 0 .8px #0b0b0b) drop-shadow(0 0 .5px #0b0b0b)}@media(max-width:820px){.row .seg{column-gap:15px}#stage.table{outline:0}}
 #first{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+@media(max-width:820px){#panel.small{height:auto}}

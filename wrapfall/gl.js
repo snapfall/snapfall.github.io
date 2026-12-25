@@ -2,7 +2,7 @@
    figure: photo + mask -> clean edge (local colour line, colour of the old background removed) -> placed, softened, outlined
    rain:   solid shapes with a studio light, soft shadows, contact shade
    then backdrop, text, everything in order, and a last pass with grain and fringe. The frame is 2 units high, y up. */
-import { RES } from './shapes.js?v=60a31830';
+import { RES } from './shapes.js?v=8898b909';
 const FIT = .43, CAM = 4.2;
 const FULL = `#version 300 es
 void main(){ vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2); gl_Position=vec4(p*2.-1.,0.,1.); }`;

@@ -1,8 +1,8 @@
-import { SHAPES, SETS, PALETTES, build, balls, paint } from './shapes.js?v=60a31830';
-import { Stage, BGTYPES, FINISH } from './gl.js?v=60a31830';
-import { Flow, FONTS, fontOf } from './text.js?v=60a31830';
-import { Sound } from './audio.js?v=60a31830';
-import { clip, call, cutter, listen, fresh as newClip, swap, photo, ready, look, near, sdf, setSteady, measure, demo as loadDemo, TOUCH } from './clip.js?v=60a31830';
+import { SHAPES, SETS, PALETTES, build, balls, paint } from './shapes.js?v=8898b909';
+import { Stage, BGTYPES, FINISH } from './gl.js?v=8898b909';
+import { Flow, FONTS, fontOf } from './text.js?v=8898b909';
+import { Sound } from './audio.js?v=8898b909';
+import { clip, call, cutter, listen, fresh as newClip, swap, photo, ready, look, near, sdf, setSteady, measure, demo as loadDemo, TOUCH } from './clip.js?v=8898b909';
 
 const $ = i => document.getElementById(i), el = (t, p = {}, ...c) => { const e = Object.assign(document.createElement(t), p); e.append(...c); return e; };
 const CALM = matchMedia('(prefers-reduced-motion:reduce)').matches, clamp = (v, a, b) => v < a ? a : v > b ? b : v, rgb = h => { const v = parseInt(h.slice(1), 16); return [v >> 16, v >> 8 & 255, v & 255]; }, toHex = c => '#' + c.map(v => clamp(Math.round(v), 0, 255).toString(16).padStart(2, '0')).join('');
@@ -65,7 +65,7 @@ function paintBodies() {                                                // colou
   const b = bake.now; if (!b) return; const P = PALETTES[S.rain.pal] || PALETTES.natural, C = new Uint8Array(b.n * 12); b.k.forEach((k, i) => { const s = LIST[k].sh, r = b.c[i], M = LIST[k].pic ? s.nat[0] : P.main || s.nat[0], a = M[Math.min(M.length - 1, r * M.length | 0)]; C.set([...rgb(a), 255, ...rgb(s.b ? accent(P, s.rb, s.nat[1], a) : a), 255, ...rgb(s.c ? accent(P, s.rc, s.nat[2], a) : a), 255], i * 12); }); R.setBodies(b.k, b.s, b.l, C); dirty = true;
 }
 let RW, rwClip = -1, bakeT; const bake = { job: 0, now: null, next: null }, sizeOf = () => S.rain.size / 100 * 2 / RATIO[S.out.ratio];
-function worker() { if (RW) return RW; RW = new Worker(new URL('./rain.js?v=60a31830', import.meta.url), { type: 'module' }); RW.onmessage = e => { const d = e.data; if (d.job !== bake.job) return; if (d.ev === 'bodies') bake.next = { ...d, F: [], hits: [], done: false }; else if (d.ev === 'baked') { const b = bake.next || bake.now; if (!b || b.job !== d.job) return; b.F.push(...d.frames); b.hits.push(...d.hits); if (d.done) { b.done = true; bakeDone?.(); } if (bake.next === b && (b.F.length >= 45 || d.done)) { bake.now = b; bake.next = null; paintBodies(); if (!exporting) { T = 0; lastHit = 0; restartSound(); } dirty = true; } } else if (d.ev === 'fail') { bakeDone?.(Error(d.err)); toast('The fall couldn’t be computed. Reload the page.'); } }; RW.onerror = e => { console.error(e.message); }; return RW; }
+function worker() { if (RW) return RW; RW = new Worker(new URL('./rain.js?v=8898b909', import.meta.url), { type: 'module' }); RW.onmessage = e => { const d = e.data; if (d.job !== bake.job) return; if (d.ev === 'bodies') bake.next = { ...d, F: [], hits: [], done: false }; else if (d.ev === 'baked') { const b = bake.next || bake.now; if (!b || b.job !== d.job) return; b.F.push(...d.frames); b.hits.push(...d.hits); if (d.done) { b.done = true; bakeDone?.(); } if (bake.next === b && (b.F.length >= 45 || d.done)) { bake.now = b; bake.next = null; paintBodies(); if (!exporting) { T = 0; lastHit = 0; restartSound(); } dirty = true; } } else if (d.ev === 'fail') { bakeDone?.(Error(d.err)); toast('The fall couldn’t be computed. Reload the page.'); } }; RW.onerror = e => { console.error(e.message); }; return RW; }
 let bakeDone = null; const baked = () => new Promise((r, j) => { if (bake.now?.done && bake.now.job === bake.job) return r(); bakeDone = e => { bakeDone = null; e ? j(e) : r(); }; });
 const cutKey = () => clip.id + ':' + clip.ver.reduce((a, v) => a + (v || 0), 0);
 function rebake(ms = 220) { clearTimeout(bakeT); if (!R || !isRain()) { bake.stale = true; return; } bakeT = setTimeout(fall, ms); }
@@ -349,7 +349,7 @@ function nudgeTabs() { let k = false; try { k = localStorage.getItem(KEY + '-tab
 function render(keep) {
   if (!R) return; hideTip(); const L = TABS[S.mode]; if (tab && !L.some(x => x[0] === tab)) tab = { things: 'words', words: 'things', fall: 'type', type: 'fall' }[tab] || 'cut'; const was = render.t, y = keep || was === tab ? P.scrollTop : 0, f = document.activeElement?.id; render.t = tab; if (was !== tab) { setTimeout(() => { showTrim(); fit(); leaveTable(); }); if (table()) { still ??= Math.round(cf(T)); tdirty = true; Sound.hush(); $('toast').classList.remove('on'); } else if (was === 'cut' && playing) restartSound(); }
   Tb.replaceChildren(...L.map(([k, n]) => { const b = el('button', { textContent: n, onclick: () => { tab = tab === k && PHONE.matches ? null : k; render(); Tb.querySelector('[aria-expanded=true]')?.focus({ preventScroll: true }); } }); b.setAttribute('aria-expanded', tab === k); return b; }));
-  P.classList.toggle('shut', !tab); document.body.classList.toggle('open', !!tab); if (!(f === 'words' && tab === 'words' && keep)) { P.replaceChildren(); sid = 0; if (tab) { PANELS[tab](); P.scrollTop = y; } }
+  P.classList.toggle('shut', !tab); const sm = !!cutting && P.classList.contains('small') !== !!cutting; P.classList.toggle('small', !!cutting); if (sm) setTimeout(fit); document.body.classList.toggle('open', !!tab); if (!(f === 'words' && tab === 'words' && keep)) { P.replaceChildren(); sid = 0; if (tab) { PANELS[tab](); P.scrollTop = y; } }
   $('up').hidden = !clip.demo || (tab && PHONE.matches); playLabel(); $('bar').inert = !!cutting || exporting; over.style.cursor = table() ? /paint|erase/.test(S.cut.tool) ? 'none' : 'crosshair' : 'grab'; ends(); if (render.a !== tab) { render.a = tab; const b = Tb.querySelector('[aria-expanded=true]'); if (b && Tb.scrollWidth > Tb.clientWidth) { const l = b.offsetLeft - Tb.offsetLeft; if (l < Tb.scrollLeft + 50 || l + b.offsetWidth > Tb.scrollLeft + Tb.clientWidth - 60) Tb.scrollTo({ left: l - Tb.clientWidth / 2 + b.offsetWidth / 2, behavior: CALM ? 'auto' : 'smooth' }); } }
   $('mRain').setAttribute('aria-pressed', isRain()); $('mText').setAttribute('aria-pressed', !isRain());
 }

@@ -2,7 +2,7 @@
    figure: photo + mask -> clean edge (local colour line, colour of the old background removed) -> placed, softened, outlined
    rain:   solid shapes with a studio light, soft shadows, contact shade
    then backdrop, text, everything in order, and a last pass with grain and fringe. The frame is 2 units high, y up. */
-import { RES } from './shapes.js?v=9515ea23';
+import { RES } from './shapes.js?v=82cf9f60';
 const FIT = .43, CAM = 4.2;
 const FULL = `#version 300 es
 void main(){ vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2); gl_Position=vec4(p*2.-1.,0.,1.); }`;
@@ -77,8 +77,8 @@ void main(){ vec2 p=gl_FragCoord.xy*uPx; float asp=1./uCw.x,H=1./uCw.x; vec2 q=v
   else if(uT==9){ float ia=uImgS.x/uImgS.y,ca=uCw.x; vec2 u=vec2(p.x,1.-p.y)-.5; u*=ia>ca?vec2(ca/ia,1.):vec2(1.,ia/ca); u+=.5; if(uBl>0.){ vec3 a=vec3(0.); float l=log2(1.+uBl*uImgS.y*.035); for(int i=0;i<16;i++){ float t=float(i)*2.39996,k=sqrt((float(i)+.5)/16.)*uBl*.07; a+=textureLod(uImg,clamp(u+vec2(cos(t),sin(t))*k*vec2(1./ia,1.),.002,.998),l).rgb; } c=a/16.; } else c=texture(uImg,u).rgb; c*=1.-uDim; }
   vec2 w=(p*2.-1.)*uCw; float d=0.; if(uSd.w>0.){ float k=uSd.z; if(uFs>0.) d=max(d,sm(-k*1.6,k*1.1,sdf(toCrop(w-uSd.xy)))*uFs); if(uOb>0.) d=max(d,cov(p-uSd.xy/(2.*uCw),k*1.7)*uOb); c*=1.-d*uSd.w*vec3(.92,1.,1.04); } o=vec4(c,1.); }`;
 const F_FIG = HD + SM + PLACE + SHADE + `uniform sampler2D uFig,uDepth,uBk,uIm; uniform vec2 uPx,uFs; uniform vec4 uE,uO; uniform vec3 uOc; uniform float uKind,uShd,uAoF,uZ0,uWrap,uWhite; out vec4 o;     // uE: grow, feather, edge blur, opacity; uO: width, softness, shadow, wobble
-void main(){ vec2 p=gl_FragCoord.xy*uPx,w=(p*2.-1.)*uCw,u=toCrop(w); float px=2.*uPx.y,s=sdf(u); bool in_=u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.; vec4 c=in_?texture(uFig,u):vec4(0.);
-  float g=uE.x; if(g!=0.){ float m=sm(-px*1.2,px*1.2,s+g); if(g<0.) c*=m; else if(in_) c+=vec4(texture(uIm,u).rgb,1.)*m*(1.-c.a); }
+void main(){ vec2 p=gl_FragCoord.xy*uPx,w=(p*2.-1.)*uCw,u=toCrop(w); float px=2.*uPx.y,s=sdf(u); bool in_=u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.; vec4 c=texture(uFig,u),im=texture(uIm,u); if(!in_) c=vec4(0.);
+  float g=uE.x; if(g!=0.){ float m=sm(-px*1.2,px*1.2,s+g); if(g<0.) c*=m; else if(in_) c+=vec4(im.rgb,1.)*m*(1.-c.a); }
   float bl=uE.z; if(bl>0.){ float k=sm(bl*1.15,-bl*.2,s+g); vec4 a=vec4(0.); float W=0.,l=max(0.,log2(bl/uP.w*.5*uFs.y*.32)); for(int i=0;i<18;i++){ float t=float(i)*2.39996,r=sqrt((float(i)+.5)/18.)*bl*.8; vec2 q=u+vec2(cos(t),sin(t))*r/(uP.zw*2.); vec4 v=textureLod(uFig,clamp(q,0.,1.),l); a+=v; W+=1.; } a/=W; c=mix(c,a,k); }
   float f=uE.y; if(f>0.) c*=sm(-f*.12,f,s+g);
   if(uAoF>0.||uShd>0.){ float sh=1.; if(uShd>0.) sh=mix(1.,lit(vec3(w,.05),9.),uShd*.16); float av=texture(uDepth,p).r; sh*=mix(1.,exp(-max(0.,uZ0-av)*uAoF),.7); c.rgb*=sh; }
@@ -99,7 +99,7 @@ void main(){ vec2 u=gl_FragCoord.xy*uPx,c=u-.5; vec3 k; if(uF.x>0.){ float f=uF.
   if(uF.z>0.) k*=1.-uF.z*sm(.25,1.,dot(c*vec2(1.,1.1),c*vec2(1.,1.1))*2.4)*.75;
   if(uF.y>0.){ vec2 p=gl_FragCoord.xy*(1280./ (1./uPx.y))*.75; float n=(ns(p*.95+uSeed*37.)+ns(p*1.9+uSeed*91.)*.6-.8)*1.1,l=dot(k,vec3(.3,.59,.11)); k+=n*uF.y*.26*(.3+1.4*l*(1.-l)*2.)*.6; } o=vec4(k,1.); }`;
 const F_RAW = HD + SM + PLACE + `uniform sampler2D uImg,uFig; uniform vec2 uPx,uImgS; uniform vec4 uV; uniform float uMode; uniform vec3 uA; out vec4 o;                       // the cutting table: the clip as it is, with the cut-out on top
-void main(){ vec2 p=gl_FragCoord.xy*uPx,w=(p*2.-1.)*uCw; vec2 v=vec2((w.x-uV.x)/uV.z,-(w.y-uV.y)/uV.w)*.5+.5,u=toCrop(w); bool a=v.x>0.&&v.x<1.&&v.y>0.&&v.y<1.; vec3 c=a?texture(uImg,v).rgb:vec3(.955,.955,.95); if(uMode>2.5){ o=vec4(c,1.); return; } vec4 f=(u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.)?texture(uFig,u):vec4(0.); if(!a) f=vec4(0.);
+void main(){ vec2 p=gl_FragCoord.xy*uPx,w=(p*2.-1.)*uCw; vec2 v=vec2((w.x-uV.x)/uV.z,-(w.y-uV.y)/uV.w)*.5+.5,u=toCrop(w); bool a=v.x>0.&&v.x<1.&&v.y>0.&&v.y<1.; vec4 im=texture(uImg,v),f=texture(uFig,u); vec3 c=a?im.rgb:vec3(.955,.955,.95); if(uMode>2.5){ o=vec4(c,1.); return; } if(!a||u.x<=0.||u.x>=1.||u.y<=0.||u.y>=1.) f=vec4(0.);
   if(uMode<.5){ vec2 g=floor(gl_FragCoord.xy*uPx.y*46.); vec3 b=a?uA:vec3(.955,.955,.95); o=vec4(f.rgb+b*(1.-f.a),1.); }
   else if(uMode<1.5){ float l=dot(c,vec3(.3,.59,.11)); vec3 b=mix(vec3(l),vec3(1.),.62); if(!a) b=c; float e=sm(.08,.5,f.a)*sm(.92,.5,f.a); o=vec4(mix(b,c,f.a)*(1.-e)+vec3(.886,.2,.12)*e,1.); }
   else o=vec4(vec3(a?f.a:.955),1.); }`;

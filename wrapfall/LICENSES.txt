@@ -1,0 +1,20 @@
+Third-party files in this folder
+
+vendor/mediabunny.js, vendor/aac-encoder.js: Mediabunny 1.66.8, (c) Vanilagy and contributors, MPL-2.0, https://github.com/Vanilagy/mediabunny (aac-encoder.js: only the import path was changed)
+vendor/ort.webgpu.min.mjs, vendor/ort-wasm-simd-threaded.asyncify.mjs, vendor/ort-webgpu.wasm.bin: ONNX Runtime Web 1.31.1, (c) Microsoft Corporation, MIT, https://github.com/microsoft/onnxruntime (the .wasm.bin is the original wasm file, compressed with gzip)
+cut/cut*.bin, cut/enc-*, cut/track-*, cut/ask-*, cut/seed-*: EdgeTAM, (c) Meta Platforms, Inc. and affiliates, Apache License 2.0, https://github.com/facebookresearch/EdgeTAM (changed: converted to ONNX, split into four graphs for three picture sizes, weights packed to 8 bits)
+cut/find.bin, cut/find.32.onnx: YOLOX-nano, (c) Megvii Inc., Apache License 2.0, https://github.com/Megvii-BaseDetection/YOLOX (changed: weights packed to 8 bits)
+fonts/: Geist, Cabin, PT Sans, Courier Prime, Instrument Serif, Playfair Display, Oswald, Bad Script. Open fonts from Fontsource, SIL OFL 1.1
+
+The text of the Apache License 2.0: https://www.apache.org/licenses/LICENSE-2.0
+The text of the Mozilla Public License 2.0: https://www.mozilla.org/MPL/2.0/
+
+MIT License (ONNX Runtime)
+
+Copyright (c) Microsoft Corporation
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

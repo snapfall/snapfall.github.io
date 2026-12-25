@@ -1,8 +1,8 @@
-import { SHAPES, SETS, PALETTES, build, balls, paint } from './shapes.js?v=82cf9f60';
-import { Stage, BGTYPES, FINISH } from './gl.js?v=82cf9f60';
-import { Flow, FONTS, fontOf } from './text.js?v=82cf9f60';
-import { Sound } from './audio.js?v=82cf9f60';
-import { clip, call, cutter, listen, fresh as newClip, swap, photo, ready, look, near, sdf, setSteady, measure, demo as loadDemo, TOUCH } from './clip.js?v=82cf9f60';
+import { SHAPES, SETS, PALETTES, build, balls, paint } from './shapes.js?v=c2e1c65f';
+import { Stage, BGTYPES, FINISH } from './gl.js?v=c2e1c65f';
+import { Flow, FONTS, fontOf } from './text.js?v=c2e1c65f';
+import { Sound } from './audio.js?v=c2e1c65f';
+import { clip, call, cutter, listen, fresh as newClip, swap, photo, ready, look, near, sdf, setSteady, measure, demo as loadDemo, TOUCH } from './clip.js?v=c2e1c65f';
 
 const $ = i => document.getElementById(i), el = (t, p = {}, ...c) => { const e = Object.assign(document.createElement(t), p); e.append(...c); return e; };
 const CALM = matchMedia('(prefers-reduced-motion:reduce)').matches, clamp = (v, a, b) => v < a ? a : v > b ? b : v, rgb = h => { const v = parseInt(h.slice(1), 16); return [v >> 16, v >> 8 & 255, v & 255]; }, toHex = c => '#' + c.map(v => clamp(Math.round(v), 0, 255).toString(16).padStart(2, '0')).join('');
@@ -31,7 +31,7 @@ const E = () => S.edge, B = () => S.back[S.mode], Po = () => S.post[S.mode], Pl 
 /* ---------- little helpers ---------- */
 let toastT; function toast(m, ms = 4200) { $('toast').textContent = m; $('toast').classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => $('toast').classList.remove('on'), ms); }
 function toastBtn(m, l, f, ms = 6000) { toast(m, ms); $('toast').append(el('button', { textContent: l, onclick: () => { $('toast').classList.remove('on'); f(); } })); }
-function busy(t, v, o = {}) { const b = $('busy'); b.hidden = t == null; b.classList.toggle('see', !!o.see); if (t != null) { b.children[0].textContent = t; b.children[1].textContent = o.sub || ''; b.children[2].value = v || 0; b.children[2].hidden = v == null; $('halt').hidden = !o.halt; } }
+function busy(t, v, o = {}) { const b = $('busy'); b.hidden = t == null; b.classList.toggle('see', !!o.see); if (t != null) { b.children[0].textContent = t; b.children[1].textContent = o.sub || ''; b.children[2].value = v || 0; b.children[2].hidden = v == null; $('halt').hidden = !o.halt; } $('stage').classList.toggle('work', t != null && !!(o.see || o.halt)); }
 const lib = () => import('./vendor/mediabunny.js');
 
 /* ---------- time ---------- */
@@ -63,7 +63,7 @@ function paintBodies() {                                                // colou
   const b = bake.now; if (!b) return; const P = PALETTES[S.rain.pal] || PALETTES.natural, C = new Uint8Array(b.n * 12); b.k.forEach((k, i) => { const s = LIST[k].sh, r = b.c[i], M = LIST[k].pic ? s.nat[0] : P.main || s.nat[0], a = M[Math.min(M.length - 1, r * M.length | 0)]; C.set([...rgb(a), 255, ...rgb(s.b ? accent(P, s.rb, s.nat[1], a) : a), 255, ...rgb(s.c ? accent(P, s.rc, s.nat[2], a) : a), 255], i * 12); }); R.setBodies(b.k, b.s, b.l, C); dirty = true;
 }
 let RW, rwClip = -1, bakeT; const bake = { job: 0, now: null, next: null }, sizeOf = () => S.rain.size / 100 * 2 / RATIO[S.out.ratio];
-function worker() { if (RW) return RW; RW = new Worker(new URL('./rain.js?v=82cf9f60', import.meta.url), { type: 'module' }); RW.onmessage = e => { const d = e.data; if (d.job !== bake.job) return; if (d.ev === 'bodies') bake.next = { ...d, F: [], hits: [], done: false }; else if (d.ev === 'baked') { const b = bake.next || bake.now; if (!b || b.job !== d.job) return; b.F.push(...d.frames); b.hits.push(...d.hits); if (d.done) { b.done = true; bakeDone?.(); } if (bake.next === b && (b.F.length >= 45 || d.done)) { bake.now = b; bake.next = null; paintBodies(); if (!exporting) { T = 0; lastHit = 0; restartSound(); } dirty = true; } } else if (d.ev === 'fail') { bakeDone?.(Error(d.err)); toast('The fall couldn’t be computed. Reload the page.'); } }; RW.onerror = e => { console.error(e.message); }; return RW; }
+function worker() { if (RW) return RW; RW = new Worker(new URL('./rain.js?v=c2e1c65f', import.meta.url), { type: 'module' }); RW.onmessage = e => { const d = e.data; if (d.job !== bake.job) return; if (d.ev === 'bodies') bake.next = { ...d, F: [], hits: [], done: false }; else if (d.ev === 'baked') { const b = bake.next || bake.now; if (!b || b.job !== d.job) return; b.F.push(...d.frames); b.hits.push(...d.hits); if (d.done) { b.done = true; bakeDone?.(); } if (bake.next === b && (b.F.length >= 45 || d.done)) { bake.now = b; bake.next = null; paintBodies(); if (!exporting) { T = 0; lastHit = 0; restartSound(); } dirty = true; } } else if (d.ev === 'fail') { bakeDone?.(Error(d.err)); toast('The fall couldn’t be computed. Reload the page.'); } }; RW.onerror = e => { console.error(e.message); }; return RW; }
 let bakeDone = null; const baked = () => new Promise((r, j) => { if (bake.now?.done && bake.now.job === bake.job) return r(); bakeDone = e => { bakeDone = null; e ? j(e) : r(); }; });
 const cutKey = () => clip.id + ':' + clip.ver.reduce((a, v) => a + (v || 0), 0);
 function rebake(ms = 220) { clearTimeout(bakeT); if (!R || !isRain()) { bake.stale = true; return; } bakeT = setTimeout(fall, ms); }
@@ -182,7 +182,7 @@ async function carry(i, me) { fixing('Spreading the fix…', 0); try { const ok 
 const dirtyCut = () => { bake.stale = true; tver++; };
 async function undoCut() { if (!steps) return; const me = ++busyFix; await call('halt'); steps = Math.max(0, await call('undo')); if (me === busyFix) busyFix = 0; fixing(null); dirtyCut(); tdirty = true; render(true); }
 let fixT; function fixing(t, p) { const f = $('fix'); badge(t ? t + (p ? ` ${Math.round(p * 100)}%` : '') : ''); if (f) { f.hidden = !t; if (t) f.value = p || 0; } }
-async function someoneElse(i, u, v, box) { const c = cutting = { t: performance.now(), n: 0 }; busy('Looking…', 0, { see: true, halt: true }); render(true); try { const r = await call('pick', i, u, v, box); if (cutting !== c) return; cutting = null; busy(null); S.cut.tool = 'add'; S.cut.view = 0; if (!r) toast('I couldn’t separate that. Draw a box around it.'); else afterCut(); } catch (e) { if (cutting === c) { cutting = null; busy(null); toast(e.user || 'That didn’t work. Try again.'); } } render(true); }
+async function someoneElse(i, u, v, box) { const c = cutting = { t: performance.now(), n: 0 }; busy('Looking…', 0, { see: true, halt: true }); render(true); try { const r = await call('pick', i, u, v, box); if (cutting !== c) return; cutting = null; busy(null); S.cut.tool = 'add'; S.cut.view = 0; if (!r) toast('I couldn’t separate that. Draw a box around it.'); else { afterCut(); seek(i); } } catch (e) { if (cutting === c) { cutting = null; busy(null); toast(e.user || 'That didn’t work. Try again.'); } } render(true); }
 
 /* ---------- a new clip ---------- */
 const MAXLEN = TOUCH ? 12 : 20; let example = null; const trimV = $('trim');
@@ -206,7 +206,7 @@ function stopCut() { if (!cutting) return; cutting = null; call('stop').catch(()
 $('halt').onclick = () => { stopCut(); if (!clip.masks.some(Boolean)) { clip.full.length = 0; } showTrim(); render(); fit(); };
 function afterCut(first) { measure(); picked = picked && { ...picked, done: true }; steps = 0; bake.stale = true; if (first) { tab = PHONE.matches ? null : isRain() ? 'things' : 'words'; S.place.rain = { x: 0, y: 0, z: 100 }; S.place.text = { x: 0, y: 0, z: 100 }; T = 0; } render(); fit(); leaveTable(); if (first) { setPlay(true); toastBtn('Cut out. Anything wrong?', 'Fix it', () => { tab = 'cut'; render(); fit(); }, 9000); } }
 /* back from the table to the scene: the figure may have changed */
-function leaveTable() { if (table()) return; tplay = false; if (clip.masks.length && !cutting) { measureOnce(); if (isRain() && (bake.stale || !bake.now)) fall(); } dirty = true; }
+function leaveTable() { if (table()) return; tplay = false; if (!cutting) still = null; if (clip.masks.length && !cutting) { measureOnce(); if (isRain() && (bake.stale || !bake.now)) fall(); } dirty = true; }
 const measureOnce = () => { if (!clip.box) measure(); };
 listen((k, d) => {
   const c = cutting; if (k === 'load' && (c?.stage === 'load' || again)) busy(d.warm ? 'Warming up…' : 'Loading the cutter…', d.warm ? null : d.p, { halt: !!c, sub: d.warm ? 'Only the first time' : `${Math.round(d.mb * d.p)} of ${Math.round(d.mb)} MB, kept on your device` });
@@ -221,11 +221,11 @@ $('exp').onclick = () => { if (exporting || cutting) return; if (!clip.masks.len
 const pop = () => { const f = $('follow'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); Sound.tick(); };
 $('follow').onclick = () => { liked = true; try { localStorage.setItem(KEY + '-liked', '1'); } catch { } pop(); $('ltext').textContent = 'Thank you! Your video is waiting for you here.'; const back = () => { if (document.visibilityState === 'visible') { document.removeEventListener('visibilitychange', back); if ($('love').open) setTimeout(pop, 250); } }; document.addEventListener('visibilitychange', back); };
 $('lgo').onclick = () => { $('love').close(); go(); }; $('lclose').onclick = () => { $('love').close(); setPlay(true); };
-const go = what => exportVideo(what).catch(e => { console.error(e); endExport(); if (e.stop) return setPlay(true); toast(e.user || 'The export stopped. Close other tabs and try again.', 7000); });
+const go = what => exportVideo(what).catch(e => { endExport(); if (e.stop) return setPlay(true); console.error(e); toast(e.user || 'The export stopped. Close other tabs and try again.', 7000); });
 let blobOut, urlOut, nameOut, halt = false; const endExport = () => { exporting = false; for (const i of ['panel', 'tabs', 'bar']) $(i).inert = false; busy(null); fit(); dirty = true; };
 /* what: undefined the scene, 'green' or 'mask' the cut-out alone, in the place it had in the clip */
 async function exportVideo(what) {
-  if (exporting) return; if (tab === 'cut') { tab = null; render(); } if (PHONE.matches && tab) { tab = null; render(); } exporting = true; halt = false; Sound.hush(); $('toast').classList.remove('on'); for (const i of ['panel', 'tabs', 'bar']) $(i).inert = true; busy('Preparing…', 0, { halt: true }); const stop = $('halt').onclick; $('halt').onclick = () => { halt = true; };
+  if (exporting) return; if (tab && (PHONE.matches || tab === 'cut' && !clip.demo)) { tab = PHONE.matches ? null : isRain() ? 'things' : 'words'; render(); } exporting = true; halt = false; Sound.hush(); $('toast').classList.remove('on'); for (const i of ['panel', 'tabs', 'bar']) $(i).inert = true; busy('Preparing…', 0, { halt: true }); const stop = $('halt').onclick; $('halt').onclick = () => { halt = true; };
   try {
     const M = await lib(), rain = isRain() && !what; if (rain) { if (bake.stale || !bake.now || bakeT) fall(); busy('Computing the fall…', 0, { halt: true }); await baked(); } const big = what ? Math.min(1, 1920 / Math.max(clip.w, clip.h)) : 1, W = what ? Math.round(clip.w * big / 2) * 2 : S.out.res, H = what ? Math.round(clip.h * big / 2) * 2 : Math.round(W * RATIO[S.out.ratio] / 2) * 2, fps = what ? clip.fps : S.out.fps, len = what ? clip.n / clip.fps : total(), frames = Math.round(len * fps);
     const q = new M.Quality({ bitrate: Math.round(W * H * fps * (rain ? .2 : .17)) }), codec = await M.getFirstEncodableVideoCodec(['avc', 'hevc', 'vp9', 'av1'], { width: W, height: H, quality: q }); if (!codec) throw Object.assign(Error('codec'), { user: 'This browser can’t make video files. Open the page in Safari 16.4+ or Chrome.' });
@@ -287,7 +287,7 @@ const PANELS = {
     note({ add: 'Tap a piece that is missing. Or draw a box around it.', remove: 'Tap a piece that should go. Or draw a box around it.', paint: 'Paint over what is missing.', erase: 'Paint over what should go.' }[c.tool] + (TOUCH ? ' Pinch to zoom.' : ''));
     if (/paint|erase/.test(c.tool)) { sl('Brush', c, 'brush', 2, 40, { on: () => { cursor = [.5, .5]; tdirty = true; }, end: () => { cursor = null; tdirty = true; save(); } }); seg('Goes to', [['one', 'One frame'], ['near', 'Nearby'], ...(clip.clear ? [] : [['all', 'All']])], clip.clear && c.reach === 'all' ? 'near' : c.reach, v => { c.reach = v; save(); }, 'reach'); }
     frameSlider(); { const z = { v: Z.k }; sl('Zoom', z, 'v', 1, 8, { step: .1, fmt: v => v.toFixed(1) + '×', on: v => zoomTo(v), def: 1, id: 'zoom' }); } const pg = el('progress', { id: 'fix', max: 1, value: 0, hidden: !busyFix }); add(pg);
-    btns(['Undo', undoCut, !steps], ['Done', doneCut]);
+    btns(['Undo', undoCut, !steps]);
     seg('Show', [[0, 'Cut-out'], [1, 'Marked'], [2, 'Mask'], [3, 'Clip']], c.view, v => { c.view = v; tdirty = true; render(true); }); if (c.view === 0) color('On', c, 'bg', () => { tdirty = true; save(); }, ['#ffffff', '#111111', '#78c88c', '#ff5fa2']);
     if (!clip.clear) seg('Quality', [['s1', 'Quick'], ['s2', 'Fine'], ['s3', 'Best']], c.size, recut, 'quality'); h2('Clip'); btns(!clip.clear && ['Cut something else', () => { c.tool = 'other'; tplay = false; c.view = 3; zoomTo(1); tdirty = true; render(); P.scrollTop = 0; }], ['Choose another part', () => { picked = { ...picked, done: false }; newClip({ w: picked.w, h: picked.h }); R.noFigure(); render(); fit(); showTrim(); }], ['Another video', upload], example && ['Back to the example', toExample]);
   },

@@ -4,7 +4,7 @@
    Models (Apache 2.0): EdgeTAM by Meta, split into four small graphs, and YOLOX-nano by Megvii for the first guess. */
 import * as ort from './vendor/ort.webgpu.min.mjs';
 
-const u = p => new URL(p, import.meta.url).href, V = '1';
+const u = p => new URL(p, import.meta.url).href, V = '2';
 const KC = 2, KR = 6, NP = 16, TOK = 512, BANK = (KC + KR) * TOK + 4 * NP;      // memory: 2 anchors, 6 recent frames, 16 pointers
 const IN = [0,0,0,1015808,1032192,1032192,2088960,8386560,13499904,31423232,33503488,66074880,66075392,2101248,8384512,16773120,16775168,16775168,16775168,29358080,27260928,2088960,909312,974848,974848,974848,450560,507904,516096,516096,0,0], OUT = [4294967295,4294967295,4294967295,4293951487,4292886527,4292886527,4292874239,4286579199,4278190591,4261413119,4261413119,4227858687,4227859711,4286582783,4286582783,4278194175,4278192127,4278192127,4278192127,4261414911,4267705343,4292872191,4292878335,4292878335,4293926911,4293926911,4294451199,4294459391,4294451199,4294451199,4294967295,4294967295];                       // the known answer for cut/check.jpg, 32 x 32 cells
 const SIDE = { s1: 512, s2: 768, s3: 1024 }, LG = 8;                              // LG: masks travel as bytes, logit * 8

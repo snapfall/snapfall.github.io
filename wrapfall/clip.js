@@ -1,5 +1,5 @@
 /* The clip and its cut-out, as the page sees them: photos of every frame, masks, distances, and the line to the cutter */
-import { signed } from './shapes.js?v=aeccf9fe';
+import { signed } from './shapes.js?v=6cfb6be9';
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 export const TOUCH = matchMedia('(pointer:coarse)').matches;
 let ids = 0; const blank = () => ({ id: ++ids, demo: false, n: 0, fps: 30, w: 1080, h: 1920, crop: [0, 0, 1080, 1920], cw: 0, ch: 0, crops: [], full: [], masks: [], ver: [], box: null, file: null, clear: false, sound: false, hand: new Set() });
@@ -9,7 +9,7 @@ export const fresh = o => { drop(); clip = Object.assign(blank(), o); tell('clip
 // ---------------------------------------------------------------- the cutter, started when it is needed
 let W, no = 0; const wait = {}; export const cutter = { info: null };
 export function call(op, ...a) {
-  if (!W) { W = new Worker(new URL('./engine.js?v=aeccf9fe', import.meta.url), { type: 'module' }); W.onmessage = e => hear(e.data); W.onerror = e => { console.error('cutter', e.message); for (const k in wait) { wait[k][1](Object.assign(Error('worker'), { user: 'The cutter couldn’t start in this browser. Try the latest Safari or Chrome.' })); delete wait[k]; } W = null; }; }
+  if (!W) { W = new Worker(new URL('./engine.js?v=6cfb6be9', import.meta.url), { type: 'module' }); W.onmessage = e => hear(e.data); W.onerror = e => { console.error('cutter', e.message); for (const k in wait) { wait[k][1](Object.assign(Error('worker'), { user: 'The cutter couldn’t start in this browser. Try the latest Safari or Chrome.' })); delete wait[k]; } W = null; }; }
   return new Promise((r, j) => { const id = ++no; wait[id] = [r, j]; W.postMessage({ id, op, a }); });
 }
 function hear(d) {
@@ -38,8 +38,8 @@ export function sdf(i) {
 export function measure() { let x0 = 1, y0 = 1, x1 = 0, y1 = 0; for (let i = 0; i < clip.n; i += Math.max(1, clip.n >> 5)) { const q = clip.masks[i]; if (!q) continue; const { m, w, h } = q, row = new Int32Array(h), col = new Int32Array(w); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (m[y * w + x] > 3) { row[y]++; col[x]++; } const min = 2; for (let y = 0; y < h; y++) if (row[y] >= min) { y0 = Math.min(y0, y / h); y1 = Math.max(y1, (y + 1) / h); } for (let x = 0; x < w; x++) if (col[x] >= min) { x0 = Math.min(x0, x / w); x1 = Math.max(x1, (x + 1) / w); } } clip.box = x1 > x0 && y1 > y0 ? [x0, y0, x1, y1] : [0, 0, 1, 1]; return clip.box; }
 
 // ---------------------------------------------------------------- the example: my own clip, already cut
-export async function demo(first) {
-  const d = await (await fetch(new URL('./demo/me.json', import.meta.url))).json(), M = await import('./vendor/mediabunny.js'), get = async u => (await fetch(new URL('./demo/' + u, import.meta.url))).blob(), c = Object.assign(blank(), d, { demo: true }), open = async b => { const i = new M.Input({ source: new M.BlobSource(b), formats: M.ALL_FORMATS }); return new M.VideoSampleSink(await i.getPrimaryVideoTrack()); };
-  const [a, b] = [get('mask.mp4'), get('me.mp4')], o = new OffscreenCanvas(d.m, d.m), g = o.getContext('2d', { willReadFrequently: true }); let i = 0; for await (const s of (await open(await a)).samples()) { if (i >= d.n) { s.close(); break; } s.draw(g, 0, 0); s.close(); const p = g.getImageData(0, 0, d.m, d.m).data, m = new Int8Array(d.m * d.m); for (let k = 0; k < m.length; k++) m[k] = clamp(Math.round((p[k * 4] - 128) / 2), -64, 63); c.masks[i] = { m, w: d.m, h: d.m }; c.ver[i] = 1; i++; } c.n = i;
-  const film = (async () => { const q = new OffscreenCanvas(c.cw, c.ch), h = q.getContext('2d', { willReadFrequently: true }); let i = 0; for await (const s of (await open(await b)).samples()) { if (i >= c.n) { s.close(); break; } s.draw(h, 0, 0); s.close(); c.crops[i] = await q.convertToBlob({ type: 'image/jpeg', quality: .9 }); if (clip === c) tell('frame', i); i++; if (i === 1) first?.(c); } })(); film.catch(e => console.error(e)); return c;
-}
+export const demo = first => new Promise((done, fail) => {
+  const w = new Worker(new URL('./demo.js?v=6cfb6be9', import.meta.url), { type: 'module' }); let c; w.onerror = e => fail(Error(e.message)); w.onmessage = ({ data: x }) => {
+    if (x.err) return c ? console.error(x.err) : fail(Error(x.err)); if (x.masks) { c = Object.assign(blank(), x.d, { demo: true, n: x.masks.length }); x.masks.forEach((m, i) => { c.masks[i] = { m, w: x.d.m, h: x.d.m }; c.ver[i] = 1; }); done(c); } else if (x.b) { c.crops[x.i] = x.b; if (clip === c) tell('frame', x.i); if (!x.i) first?.(c); }
+  };
+});

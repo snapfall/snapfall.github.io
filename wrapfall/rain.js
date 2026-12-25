@@ -1,7 +1,7 @@
 /* The rain. A small rigid body engine that runs ahead of the picture: every body is a cluster of balls, the cut-out figure is a
    moving distance field. The whole fall is computed once and kept, so what you see is exactly what gets exported.
    Units: the frame is 2 units high, x to the right, y up, z towards the viewer, seconds. */
-import { signed } from './shapes.js?v=aeccf9fe';
+import { signed } from './shapes.js?v=6cfb6be9';
 const FPS = 60, SUB = 5, H = 1 / FPS / SUB, tick = () => new Promise(r => { ch.port2.onmessage = r; ch.port1.postMessage(0); }), ch = new MessageChannel();
 const rng = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 // soft contact: a stiff, strongly damped spring instead of a hard wall, so piles do not tremble

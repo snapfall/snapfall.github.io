@@ -139,3 +139,4 @@ input[type=date]{appearance:none;-webkit-appearance:none;min-width:0;width:100%;
 .lb .ck{flex:none}
 @media(hover:hover) and (pointer:fine){.things button:hover{opacity:1}#exp:hover{background:var(--ink);color:#fff}.drop.solid:hover{opacity:.86}.chips button:hover{border-color:var(--ink)}#mix:hover,#play:hover{opacity:.6}}
 @media(max-width:820px){.things{grid-template-columns:repeat(8,minmax(0,1fr))}#panel{height:40dvh}body.open #hint{display:none}#busy.see{padding-bottom:12px}body.open #view{padding:8px 0}}
+.steps{list-style:none;padding:0;border-top:1px solid var(--line)}.steps li{display:grid;grid-template-columns:92px minmax(0,1fr);gap:10px;align-items:center;min-height:46px;border-bottom:1px solid var(--line)}.steps b{font-weight:300}.steps span{color:var(--mute);font-size:14px;line-height:1.3}

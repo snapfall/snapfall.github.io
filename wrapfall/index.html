@@ -10,7 +10,7 @@
 <meta property="og:type" content="website"><meta property="og:title" content="Wrapfall"><meta property="og:description" content="Cut yourself out of a video, then let hearts and flowers rain on you or text flow around you. Free, in your browser."><meta property="og:image" content="https://snapfall.github.io/wrapfall/og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 28C7 21.500 3 17 3 11.500 3 7.500 6 4.500 9.700 4.500c2.700 0 5 1.500 6.300 4 1.300-2.500 3.600-4 6.300-4C26 4.500 29 7.500 29 11.500c0 5.500-4 10-13 16.500z' fill='%230b0b0b'/%3E%3C/svg%3E">
 <link rel="preload" href="fonts/geist-sans-latin-300-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=8898b909">
+<link rel="stylesheet" href="style.css?v=d2f2ed22">
 </head>
 <body>
 <header>
@@ -46,13 +46,14 @@
 <div id="tip" role="status"></div>
 <dialog id="love" aria-labelledby="ltext">
   <p id="ltext"></p>
+  <p id="lmen">And when you post your video, mention <b translate="no">@ansyva</b> in the caption. I’d love to see what you made.</p>
   <a id="follow" class="solid" href="https://www.instagram.com/ansyva/" target="_blank" rel="noopener"><span>Follow <b translate="no">@ansyva</b></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.6C5.6 15.9 2.6 12.6 2.6 8.9 2.6 6 4.8 3.900 7.400 3.900c1.900 0 3.600 1 4.600 2.800 1-1.800 2.700-2.800 4.600-2.800 2.600 0 4.800 2.100 4.800 5 0 3.700-3 7-9.400 11.700z"/></svg><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></a>
   <button id="lgo">Export video</button><button id="lclose" aria-label="Close">Not now, back to editing</button>
 </dialog>
 <dialog id="done" aria-label="Your video">
   <video id="dv" playsinline loop controls></video>
-  <div><p id="dinfo"></p><button id="dsave" class="solid">Save video</button><button id="dclose">Back to editing</button></div>
+  <div><p id="dinfo"></p><button id="dsave" class="solid">Save video</button><p id="dask">Posting it? Mention me in the caption, I’d love to see it.</p><button id="dcopy"><span translate="no">Inspired by @ansyva</span><em aria-live="polite">Copy</em></button><button id="dclose">Back to editing</button></div>
 </dialog>
-<script type="module" src="app.js?v=8898b909"></script>
+<script type="module" src="app.js?v=d2f2ed22"></script>
 </body>
 </html>

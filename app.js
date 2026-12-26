@@ -291,6 +291,7 @@ async function exportTake(o = {}) {
   if (urlOut) URL.revokeObjectURL(urlOut); $('dv').src = urlOut = URL.createObjectURL(blobOut); $('dinfo').textContent = `${W} × ${H}, ${fps} fps, ${(frames / fps).toFixed(1)} s, ${(blobOut.size / 1e6).toFixed(1)} MB${codec !== 'avc' ? '. This browser has no H.264: use Safari or Chrome for Instagram' : ''}`;
   if (!o.quiet) { $('done').showModal(); $('dv').play().catch(() => { }); } return blobOut;
 }
+$('dcopy').onclick = async () => { const e = $('dcopy').lastChild, t = 'Inspired by @ansyva'; let ok = true; try { await navigator.clipboard.writeText(t); } catch { const a = el('textarea', { value: t, readOnly: true }); a.style.cssText = 'position:fixed;opacity:0'; $('done').append(a); a.select(); ok = document.execCommand('copy'); a.remove(); $('dcopy').focus(); } e.textContent = ok ? 'Copied' : 'Not copied'; clearTimeout(e.t); e.t = setTimeout(() => e.textContent = 'Copy', 2200); };
 $('dclose').onclick = () => $('done').close(); $('done').addEventListener('close', () => $('dv').pause());
 $('dsave').onclick = async () => {
   const d = new Date(), p = v => String(v).padStart(2, '0'), name = `snapfall-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.mp4`;

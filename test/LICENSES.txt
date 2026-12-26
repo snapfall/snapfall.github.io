@@ -1,0 +1,5 @@
+Third-party files in this folder
+
+vendor/mediabunny.js, vendor/aac-encoder.js: Mediabunny 1.66.8, (c) Vanilagy and contributors, MPL-2.0, https://github.com/Vanilagy/mediabunny (aac-encoder.js: only the import path was changed)
+vendor/heic-to.js: heic-to 1.6.7, LGPL-3.0, https://github.com/hoppergee/heic-to
+fonts/: Geist, Bad Script, Caveat, Homemade Apple, Marck Script, Nothing You Could Do, Permanent Marker, Reenie Beanie, Rock Salt, Playfair Display, Oswald, Instrument Serif. Open fonts from Fontsource, SIL OFL 1.1 or Apache 2.0
